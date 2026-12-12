@@ -1,0 +1,20 @@
+# Sensitive production and local credentials (never commit to GitHub)
+database.php
+config/database.php
+config/brevo.php
+config_brevo.php
+.env
+.env.*
+
+# Database dumps and backups
+*.sql
+*.zip
+Bloodline.zip/
+index (1).php
+/BrevoMailer.php
+
+# User-uploaded content & temporary files
+uploads/
+*.log
+.DS_Store
+Thumbs.db
