@@ -1,4 +1,5 @@
 
+
 name: Deploy BloodLine to InfinityFree (FTP)
 
 on:
@@ -7,6 +8,12 @@ on:
       - mvc-project
 
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test FTP connection without uploading files"
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -45,13 +52,31 @@ jobs:
     name: Deploy to InfinityFree
     needs: validate
     runs-on: ubuntu-latest
-        if: needs.validate.result == 'success'
+    if: github.ref == 'refs/heads/mvc-project' && needs.validate.result == 'success'
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Test FTP Connection (Dry Run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_TARGET_DIR: ${{ secrets.FTP_TARGET_DIR }}
+        run: |
+          set -e
+          curl --fail --silent --show-error \
+            --ftp-pasv \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --list-only \
+            "ftp://$FTP_SERVER:$FTP_PORT$FTP_TARGET_DIR"
+          echo "FTP connection successful. No files uploaded."
+
       - name: Deploy Website
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -69,6 +94,12 @@ jobs:
             Dockerfile
             *.sql
             *.zip
+            **/.env
+            **/.env.*
+            .env
+            .env.*
+            .vscode/**
+            **/.vscode/**
             database.php
             config/database.php
             config/brevo.php
@@ -78,3 +109,4 @@ jobs:
             BrevoMailer.php
             uploads/**
             images/uploads/**
+
