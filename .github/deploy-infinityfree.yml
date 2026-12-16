@@ -1,5 +1,5 @@
 
-name: BloodLine CI/CD - Validate and Deploy
+name: Deploy BloodLine to InfinityFree (FTP)
 
 on:
   push:
