@@ -3,7 +3,7 @@ name: Deploy BloodLine to InfinityFree (FTP)
 on:
   push:
     branches:
-      - main
+         - mvc-project
   workflow_dispatch:
     inputs:
       dry_run:
@@ -112,10 +112,17 @@ jobs:
             **/.git*
             **/.git*/**
             .github/**
+             **/.vscode/**
+            .vscode/**
             README.md
             Dockerfile
             *.sql
             *.zip
+             **/*.zip
+            .env
+            .env.*
+            **/.env
+            **/.env.*
             Bloodline.zip/**
             config/database.php
             database.php
