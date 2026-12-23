@@ -1,3 +1,8 @@
+<?php if (!empty($minimalAuthHeader)): ?>
+    <div class="copyright" style="padding:18px 12px;color:#94a3b8;font-size:11px;text-align:center;">
+        BloodLine &middot; Every Drop Connects a Life
+    </div>
+<?php else: ?>
 <footer class="site-footer" id="contact">
     <div class="container footer-grid">
         <div>
@@ -14,7 +19,9 @@
         <div>
             <h3>Portal Services</h3>
             <a href="index.php">Home</a>
-            <a href="index.php?page=register">Register Donor</a>
+            <?php if (BaseController::currentRole() === 'guest'): ?>
+                <a href="index.php?page=register">Register Donor</a>
+            <?php endif; ?>
             <a href="index.php?page=search">Search Blood Donors</a>
             <a href="index.php?page=requests">Urgent Blood Requests</a>
         </div>
@@ -34,6 +41,8 @@
     </div>
     <div class="container copyright">&copy; <?php echo date('Y'); ?> BloodLine. Voluntary Blood Donor &amp; Emergency Support Portal.</div>
 </footer>
+<?php endif; ?>
 <?php if (!empty($extraScripts)): echo $extraScripts; endif; ?>
+<script src="assets/js/password-toggle.js?v=<?php echo !empty($passwordToggleVersion) ? BaseController::e($passwordToggleVersion) : '1'; ?>"></script>
 </body>
 </html>

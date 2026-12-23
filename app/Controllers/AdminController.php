@@ -8,6 +8,7 @@ class AdminController extends BaseController
     private Donor $donorModel;
     private BloodRequest $requestModel;
     private ContactMessage $contactModel;
+    private Hospital $hospitalModel;
 
     public function __construct(mysqli $conn)
     {
@@ -15,6 +16,7 @@ class AdminController extends BaseController
         $this->donorModel = new Donor($conn);
         $this->requestModel = new BloodRequest($conn);
         $this->contactModel = new ContactMessage($conn);
+        $this->hospitalModel = new Hospital($conn);
     }
 
     public function index(): void
@@ -30,6 +32,11 @@ class AdminController extends BaseController
             if (!self::verifyCsrf()) {
                 $message = 'Security verification failed. Please reload and try again.';
                 $messageType = 'error';
+                if (($_POST['auth_entry'] ?? '') === '1') {
+                    $_SESSION['auth_notice'] = $message;
+                    header('Location: index.php');
+                    exit;
+                }
             } elseif ($action === 'admin_login') {
                 $admin = $this->adminModel->authenticate($_POST['username'] ?? '', $_POST['password'] ?? '');
                 if ($admin) {
@@ -43,14 +50,20 @@ class AdminController extends BaseController
                 } else {
                     $message = 'Invalid admin username or password.';
                     $messageType = 'error';
+                    if (($_POST['auth_entry'] ?? '') === '1') {
+                        $_SESSION['auth_notice'] = $message;
+                        header('Location: index.php');
+                        exit;
+                    }
                 }
             } elseif ($action === 'admin_logout') {
                 unset($_SESSION['admin_id'], $_SESSION['admin_username']);
                 if (($_SESSION['user_role'] ?? '') === 'admin') {
                     unset($_SESSION['user_role']);
                 }
-                $message = 'Logged out of Admin Dashboard.';
-                $messageType = 'success';
+                session_regenerate_id(true);
+                header('Location: index.php');
+                exit;
             } elseif (self::isAdminLoggedIn()) {
                 if ($action === 'update_donor') {
                     $id = (int)($_POST['donor_id'] ?? 0);
@@ -82,6 +95,16 @@ class AdminController extends BaseController
                         $message = "Inquiry #{$msgId} marked as reviewed.";
                         $messageType = 'success';
                     }
+                } elseif ($action === 'set_hospital_status') {
+                    $hospitalId = (int)($_POST['hospital_id'] ?? 0);
+                    $status = (string)($_POST['verification_status'] ?? '');
+                    if ($this->hospitalModel->setVerificationStatus($hospitalId, $status)) {
+                        $message = "Hospital #{$hospitalId} status set to {$status}.";
+                        $messageType = 'success';
+                    } else {
+                        $message = 'Could not update the hospital verification status.';
+                        $messageType = 'error';
+                    }
                 }
             } else {
                 $message = 'Administrator authentication is required for this action.';
@@ -100,7 +123,7 @@ class AdminController extends BaseController
         }
 
         $section = trim($_GET['section'] ?? 'overview');
-        if (!in_array($section, ['overview', 'donors', 'requests', 'activity'], true)) {
+        if (!in_array($section, ['overview', 'donors', 'requests', 'activity', 'hospitals'], true)) {
             $section = 'overview';
         }
 
@@ -147,6 +170,7 @@ class AdminController extends BaseController
             'editDonor'         => $editDonor,
             'donors'            => $this->donorModel->adminSearch($searchQ, $filterGroup, $filterState),
             'requests'          => $this->requestModel->getAll($reqStatus, $reqGroup),
+            'hospitals'         => $section === 'hospitals' ? $this->hospitalModel->getAllForAdmin() : [],
             'recentDonors'      => $this->donorModel->getRecentActivity(6),
             'contactMessages'   => $this->contactModel->getRecent(12),
         ]);

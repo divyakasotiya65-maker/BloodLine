@@ -181,15 +181,21 @@ class Donor
         return ['ok' => false, 'message' => 'Could not complete registration. Please try again.', 'duplicate' => false];
     }
 
-    public function authenticate(string $phone, string $password): array
+    public function authenticate(string $identifier, string $password): array
     {
-        $phone = preg_replace('/\D+/', '', $phone);
-        if (!preg_match('/^[0-9]{10}$/', $phone) || $password === '') {
-            return ['ok' => false, 'message' => 'Please enter your 10-digit mobile number and password.'];
+        $identifier = trim($identifier);
+        $isEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false;
+        $phone = $isEmail ? '' : preg_replace('/\D+/', '', $identifier);
+        $isPhone = !$isEmail && preg_match('/^[0-9]{10}$/', $phone) === 1;
+        if ((!$isPhone && !$isEmail) || $password === '') {
+            return ['ok' => false, 'message' => 'Please enter a valid email address or 10-digit mobile number and password.'];
         }
 
-        $stmt = $this->conn->prepare('SELECT id, password_hash FROM donors WHERE phone = ? LIMIT 1');
-        $stmt->bind_param('s', $phone);
+        $email = $isEmail ? $identifier : '';
+        $stmt = $this->conn->prepare(
+            'SELECT id, password_hash FROM donors WHERE phone = ? OR LOWER(email) = LOWER(?) LIMIT 1'
+        );
+        $stmt->bind_param('ss', $phone, $email);
         $stmt->execute();
         $res = $stmt->get_result();
         $row = $res->fetch_assoc();
@@ -197,7 +203,7 @@ class Donor
         $stmt->close();
 
         if (!$row) {
-            return ['ok' => false, 'message' => 'No registered donor was found with that mobile number.'];
+            return ['ok' => false, 'message' => 'No registered donor was found with that email address or mobile number.'];
         }
         if (empty($row['password_hash'])) {
             return ['ok' => false, 'message' => "This account was created before Donor PINs were enabled. Use 'Registered Earlier Without a PIN?' on the right to set a PIN."];

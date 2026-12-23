@@ -47,14 +47,14 @@ require __DIR__ . '/../layouts/header.php';
     <div class="two-col">
         <section class="card">
             <h2>Donor Sign In</h2>
-            <p class="card-sub">Log in with your registered 10-digit mobile number and Donor PIN / Password.</p>
+            <p class="card-sub">Log in with the email address or mobile number registered to your donor account.</p>
 
             <form method="POST" action="index.php?page=portal">
                 <?php echo BaseController::csrfField(); ?>
                 <input type="hidden" name="action" value="login">
                 <div class="field">
-                    <label for="login_phone">Registered Mobile Number *</label>
-                    <input id="login_phone" name="phone" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required>
+                    <label for="login_phone">Email or Mobile Number *</label>
+                    <input id="login_phone" name="phone" type="text" autocomplete="username" placeholder="Email address or 10-digit mobile number" required>
                 </div>
                 <div class="field">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -63,12 +63,15 @@ require __DIR__ . '/../layouts/header.php';
                     </div>
                     <input id="login_password" name="password" type="password" placeholder="Enter your PIN or password" required>
                 </div>
-                <button type="submit" class="btn btn-red" style="width:100%;padding:11px 18px;">Sign In to Dashboard</button>
+                <button type="submit" class="btn btn-red" style="width:100%;padding:11px 18px;">Login to BloodLine</button>
             </form>
 
-            <p style="margin-top:16px;font-size:13.5px;color:#526075;">
-                Not registered yet? <a href="index.php?page=register" style="color:#c8102e;font-weight:700;text-decoration:underline;">Become a Blood Donor &rarr;</a>
-            </p>
+            <?php if (BaseController::currentRole() === 'guest'): ?>
+                <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span style="font-size:13.5px;color:#526075;">New to BloodLine?</span>
+                    <a href="index.php?page=register" class="btn btn-white" style="padding:8px 14px;">Sign Up / Register Donor &rarr;</a>
+                </div>
+            <?php endif; ?>
         </section>
 
         <section class="card" style="background:#f8fafc;">

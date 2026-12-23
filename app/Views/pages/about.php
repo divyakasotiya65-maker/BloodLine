@@ -86,7 +86,9 @@ require __DIR__ . '/../layouts/header.php';
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <a href="index.php?page=search" class="btn btn-red">Search Blood Donors</a>
-                <a href="index.php?page=register" class="btn btn-white">Register as Donor</a>
+                <?php if (BaseController::currentRole() === 'guest'): ?>
+                    <a href="index.php?page=register" class="btn btn-white">Register as Donor</a>
+                <?php endif; ?>
             </div>
         </section>
 

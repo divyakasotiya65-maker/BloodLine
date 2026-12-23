@@ -13,6 +13,11 @@ class RequestController extends BaseController
 
     public function index(): void
     {
+        if (self::isHospitalLoggedIn()) {
+            header('Location: index.php?page=hospital-dashboard');
+            exit;
+        }
+
         $message = '';
         $messageType = '';
 

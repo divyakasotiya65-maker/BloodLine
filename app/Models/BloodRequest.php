@@ -73,6 +73,31 @@ class BloodRequest
         return $requests;
     }
 
+    public function getForHospital(int $hospitalId): array
+    {
+        if ($hospitalId <= 0) {
+            return [];
+        }
+
+        $requests = [];
+        $stmt = $this->conn->prepare(
+            'SELECT id, patient_name, blood_group, units_needed, hospital_name, city, state, contact_name,
+                    contact_phone, urgency, required_date, notes, status, created_at
+             FROM blood_requests
+             WHERE hospital_id = ?
+             ORDER BY id DESC'
+        );
+        $stmt->bind_param('i', $hospitalId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        while ($row = $res->fetch_assoc()) {
+            $requests[] = $row;
+        }
+        $res->free();
+        $stmt->close();
+        return $requests;
+    }
+
     public function getTotalCount(): int
     {
         $res = $this->conn->query('SELECT COUNT(*) AS cnt FROM blood_requests');
@@ -95,7 +120,7 @@ class BloodRequest
         return 0;
     }
 
-    public function create(array $data): array
+    public function create(array $data, ?int $hospitalId = null): array
     {
         $this->ensureSchema();
         $patientName = trim($data['patient_name'] ?? '');
@@ -141,25 +166,48 @@ class BloodRequest
         $reqDateVal = $requiredDate !== '' ? $requiredDate : null;
         $notesVal = $notes !== '' ? $notes : null;
 
-        $stmt = $this->conn->prepare(
-            'INSERT INTO blood_requests
-             (patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $stmt->bind_param(
-            'ssissssssss',
-            $patientName,
-            $bloodGroup,
-            $units,
-            $hospitalName,
-            $city,
-            $state,
-            $contactName,
-            $contactPhone,
-            $urgency,
-            $reqDateVal,
-            $notesVal
-        );
+        if ($hospitalId !== null && $hospitalId > 0) {
+            $stmt = $this->conn->prepare(
+                'INSERT INTO blood_requests
+                 (patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes, hospital_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->bind_param(
+                'ssissssssssi',
+                $patientName,
+                $bloodGroup,
+                $units,
+                $hospitalName,
+                $city,
+                $state,
+                $contactName,
+                $contactPhone,
+                $urgency,
+                $reqDateVal,
+                $notesVal,
+                $hospitalId
+            );
+        } else {
+            $stmt = $this->conn->prepare(
+                'INSERT INTO blood_requests
+                 (patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->bind_param(
+                'ssissssssss',
+                $patientName,
+                $bloodGroup,
+                $units,
+                $hospitalName,
+                $city,
+                $state,
+                $contactName,
+                $contactPhone,
+                $urgency,
+                $reqDateVal,
+                $notesVal
+            );
+        }
         $ok = $stmt->execute();
         $stmt->close();
 

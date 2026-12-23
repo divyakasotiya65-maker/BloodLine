@@ -7,6 +7,8 @@ class BaseController
     public static function ensureSession(): void
     {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            ini_set('session.use_only_cookies', '1');
+            ini_set('session.cookie_httponly', '1');
             session_start();
         }
     }
@@ -48,6 +50,12 @@ class BaseController
         return !empty($_SESSION['admin_id']) && ($_SESSION['user_role'] ?? 'admin') === 'admin';
     }
 
+    public static function isHospitalLoggedIn(): bool
+    {
+        self::ensureSession();
+        return !empty($_SESSION['hospital_id']) && ($_SESSION['user_role'] ?? '') === 'hospital';
+    }
+
     public static function currentRole(): string
     {
         if (self::isAdminLoggedIn()) {
@@ -55,6 +63,9 @@ class BaseController
         }
         if (self::isDonorLoggedIn()) {
             return 'donor';
+        }
+        if (self::isHospitalLoggedIn()) {
+            return 'hospital';
         }
         return 'guest';
     }

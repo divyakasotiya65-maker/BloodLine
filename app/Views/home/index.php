@@ -65,12 +65,13 @@ $extraCss = <<<'CSS'
     padding-left: 18px;
 }
 .hero-photo-frame {
+    position: relative;
     border-radius: 14px;
     overflow: hidden;
     border: 3px solid #ffffff;
     box-shadow: 0 14px 32px rgba(155, 16, 32, 0.14);
     background: #ffffff;
-    animation: heroPhotoEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: heroPhotoEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) both, heroImageFloat 6s ease-in-out 0.85s infinite;
     transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
 }
 .hero-photo-frame:hover {
@@ -355,6 +356,10 @@ $extraCss = <<<'CSS'
     from { opacity: 0; transform: translateY(18px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes heroImageFloat {
+    0%, 100% { top: 0; }
+    50% { top: -5px; }
+}
 @keyframes badgeEnter {
     from { opacity: 0; transform: translateY(16px) scale(0.92); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -443,10 +448,6 @@ require __DIR__ . '/../layouts/header.php';
                 <a class="btn btn-red hero-btn" href="index.php?page=search">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     Find Blood
-                </a>
-                <a class="btn btn-white hero-btn" href="index.php?page=register">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
-                    Become a Donor
                 </a>
             </div>
         </div>

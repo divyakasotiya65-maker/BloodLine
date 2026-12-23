@@ -49,16 +49,28 @@ class DonorController extends BaseController
                 $alreadyExistsPhone = (bool)$result['duplicate'];
 
                 if ($result['ok']) {
-                    if ($form['last_donation'] !== '') {
-                        $authCheck = $this->donorModel->authenticate($form['phone'], $_POST['password'] ?? '');
-                        if (!empty($authCheck['donor_id'])) {
+                    $authCheck = $this->donorModel->authenticate($form['phone'], $_POST['password'] ?? '');
+                    if (!empty($authCheck['donor_id'])) {
+                        $newDonorId = (int)$authCheck['donor_id'];
+                        if ($form['last_donation'] !== '') {
                             $this->donationModel->recordIfNew(
-                                (int)$authCheck['donor_id'],
+                                $newDonorId,
                                 $form['last_donation'],
                                 null,
                                 $form['city'],
                                 'Initial registration donation date'
                             );
+                        }
+                        self::ensureSession();
+                        if (!headers_sent()) {
+                            session_regenerate_id(true);
+                        }
+                        unset($_SESSION['admin_id'], $_SESSION['admin_username']);
+                        $_SESSION['donor_id'] = $newDonorId;
+                        $_SESSION['user_role'] = 'donor';
+                        if (!headers_sent()) {
+                            header('Location: index.php?page=home');
+                            exit;
                         }
                     }
                     $form = array_map(static fn() => '', $form);
@@ -128,6 +140,11 @@ class DonorController extends BaseController
 
         $message = '';
         $messageType = '';
+        if (!empty($_SESSION['auth_notice'])) {
+            $message = (string)$_SESSION['auth_notice'];
+            $messageType = 'error';
+            unset($_SESSION['auth_notice']);
+        }
         $activeSection = trim($_GET['section'] ?? 'overview');
         if (!in_array($activeSection, ['overview', 'profile', 'history', 'settings'], true)) {
             $activeSection = 'overview';
@@ -139,10 +156,20 @@ class DonorController extends BaseController
             if (!self::verifyCsrf()) {
                 $message = 'Security token expired or invalid. Please try again.';
                 $messageType = 'error';
+                if (($_POST['auth_entry'] ?? '') === '1') {
+                    $_SESSION['auth_notice'] = $message;
+                    header('Location: index.php');
+                    exit;
+                }
             } elseif ($action === 'logout') {
                 unset($_SESSION['donor_id']);
                 if (($_SESSION['user_role'] ?? '') === 'donor') {
                     unset($_SESSION['user_role']);
+                }
+                if (!headers_sent()) {
+                    session_regenerate_id(true);
+                    header('Location: index.php');
+                    exit;
                 }
                 $message = 'You have securely logged out of your donor account.';
                 $messageType = 'success';
@@ -150,11 +177,22 @@ class DonorController extends BaseController
                 $res = $this->donorModel->authenticate($_POST['phone'] ?? '', $_POST['password'] ?? '');
                 $message = $res['message'];
                 $messageType = $res['ok'] ? 'success' : 'error';
+                if (!$res['ok'] && ($_POST['auth_entry'] ?? '') === '1') {
+                    $_SESSION['auth_notice'] = $message;
+                    header('Location: index.php');
+                    exit;
+                }
                 if ($res['ok']) {
-                    session_regenerate_id(true);
+                    if (!headers_sent()) {
+                        session_regenerate_id(true);
+                    }
                     unset($_SESSION['admin_id'], $_SESSION['admin_username']);
                     $_SESSION['donor_id'] = (int)$res['donor_id'];
                     $_SESSION['user_role'] = 'donor';
+                    if (!headers_sent()) {
+                        header('Location: index.php?page=dashboard');
+                        exit;
+                    }
                 }
             } elseif ($action === 'setup_pin') {
                 $res = $this->donorModel->setupLegacyPin(
@@ -165,10 +203,16 @@ class DonorController extends BaseController
                 $message = $res['message'];
                 $messageType = $res['ok'] ? 'success' : 'error';
                 if ($res['ok']) {
-                    session_regenerate_id(true);
+                    if (!headers_sent()) {
+                        session_regenerate_id(true);
+                    }
                     unset($_SESSION['admin_id'], $_SESSION['admin_username']);
                     $_SESSION['donor_id'] = (int)$res['donor_id'];
                     $_SESSION['user_role'] = 'donor';
+                    if (!headers_sent()) {
+                        header('Location: index.php?page=dashboard');
+                        exit;
+                    }
                 }
             } elseif ($action === 'update_profile' && self::isDonorLoggedIn()) {
                 $donorId = (int)$_SESSION['donor_id'];

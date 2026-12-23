@@ -137,6 +137,9 @@ $fulfilledPct = 100 - $openPct;
                 <a class="<?php echo $activeSection === 'requests' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=requests">
                     Blood Requests
                 </a>
+                <a class="<?php echo $activeSection === 'hospitals' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=hospitals">
+                    Hospital Verification
+                </a>
                 <a class="<?php echo $activeSection === 'activity' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=activity">
                     Activity &amp; Inquiries
                 </a>
@@ -425,6 +428,70 @@ $fulfilledPct = 100 - $openPct;
                                 <?php else: ?>
                                     <tr>
                                         <td colspan="10" style="text-align:center;color:#64748b;padding:20px;">No blood requests found.</td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <?php if ($activeSection === 'hospitals'): ?>
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2>Hospital Registrations</h2>
+                        <span style="font-size:12.5px;color:#64748b;"><?php echo count($hospitals); ?> registration(s)</span>
+                    </div>
+                    <p style="font-size:13px;color:#526075;margin-bottom:16px;">
+                        Only verified hospitals can sign in and submit requests. Existing blood request records are not changed by verification.
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Hospital</th>
+                                    <th>Contact</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Registered</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (!empty($hospitals)): ?>
+                                    <?php foreach ($hospitals as $hospital): ?>
+                                        <tr>
+                                            <td>
+                                                <strong><?php echo BaseController::e($hospital['hospital_name']); ?></strong><br>
+                                                <small style="color:#64748b;"><?php echo BaseController::e($hospital['address']); ?></small>
+                                            </td>
+                                            <td>
+                                                <?php echo BaseController::e($hospital['email']); ?><br>
+                                                <small style="color:#64748b;"><?php echo BaseController::e($hospital['phone']); ?></small>
+                                            </td>
+                                            <td><?php echo BaseController::e($hospital['city']); ?>, <?php echo BaseController::e($hospital['state']); ?></td>
+                                            <td><?php echo BaseController::e($hospital['verification_status']); ?></td>
+                                            <td><?php echo BaseController::e(date('d M Y', strtotime($hospital['created_at']))); ?></td>
+                                            <td>
+                                                <form method="POST" action="index.php?page=admin&amp;section=hospitals" class="act-row">
+                                                    <?php echo BaseController::csrfField(); ?>
+                                                    <input type="hidden" name="action" value="set_hospital_status">
+                                                    <input type="hidden" name="hospital_id" value="<?php echo (int)$hospital['id']; ?>">
+                                                    <?php if ($hospital['verification_status'] !== 'Verified'): ?>
+                                                        <button type="submit" name="verification_status" value="Verified" class="mini-btn">Verify</button>
+                                                    <?php else: ?>
+                                                        <button type="submit" name="verification_status" value="Pending" class="mini-btn">Revoke</button>
+                                                    <?php endif; ?>
+                                                    <?php if ($hospital['verification_status'] !== 'Rejected'): ?>
+                                                        <button type="submit" name="verification_status" value="Rejected" class="mini-btn mini-del">Reject</button>
+                                                    <?php endif; ?>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="6" style="text-align:center;color:#64748b;padding:20px;">No hospital registrations yet.</td>
                                     </tr>
                                 <?php endif; ?>
                             </tbody>
