@@ -2,6 +2,10 @@
 /**
  * DonorController: handles donor registration, search, authentication, donor dashboard, and password resets.
  */
+require_once __DIR__ . '/../Models/Donor.php';
+require_once __DIR__ . '/../Models/DonorDonation.php';
+require_once __DIR__ . '/../Models/PasswordReset.php';
+
 class DonorController extends BaseController
 {
     private Donor $donorModel;
