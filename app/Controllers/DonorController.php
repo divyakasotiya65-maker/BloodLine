@@ -190,7 +190,7 @@ class DonorController extends BaseController
                     $_SESSION['donor_id'] = (int)$res['donor_id'];
                     $_SESSION['user_role'] = 'donor';
                     if (!headers_sent()) {
-                        header('Location: index.php?page=dashboard');
+                        header('Location: index.php?page=home');
                         exit;
                     }
                 }
@@ -210,7 +210,7 @@ class DonorController extends BaseController
                     $_SESSION['donor_id'] = (int)$res['donor_id'];
                     $_SESSION['user_role'] = 'donor';
                     if (!headers_sent()) {
-                        header('Location: index.php?page=dashboard');
+                        header('Location: index.php?page=home');
                         exit;
                     }
                 }
