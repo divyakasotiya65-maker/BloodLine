@@ -1,0 +1,155 @@
+
+name: Deploy BloodLine to InfinityFree (FTP)
+
+# A push only runs the PHP checks. Uploading is always started by hand and must be confirmed.
+on:
+  push:
+    branches:
+      - mvc-project
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test FTP connectivity without uploading files"
+        required: true
+        default: true
+        type: boolean
+      confirm:
+        description: "To upload to the live site, untick the test above and type DEPLOY"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: PHP Validation
+    if: github.ref == 'refs/heads/mvc-project'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: Check PHP Syntax
+        run: |
+          find . -type f -name "*.php" \
+            -not -path "./.git/*" \
+            -not -path "./.github/*" \
+            -not -path "./Bloodline.zip/*" \
+            -print0 | xargs -0 -n1 php -l
+
+      - name: Check MVC Structure
+        run: |
+          for path in index.php app/Controllers app/Models app/Views app/Services assets images; do
+            test -e "$path" || {
+              echo "Missing: $path"
+              exit 1
+            }
+          done
+
+  deploy:
+    name: Deploy to InfinityFree
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/mvc-project'
+    needs: validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require Confirmation Before Uploading
+        if: ${{ !inputs.dry_run }}
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "DEPLOY" ]; then
+            echo "ERROR: Type DEPLOY in the confirmation box to upload to the live site."
+            exit 1
+          fi
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Verify FTP Secrets and Target Directory
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_TARGET_DIR: ${{ secrets.FTP_TARGET_DIR }}
+        run: |
+          for var in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_PORT FTP_TARGET_DIR; do
+            if [ -z "${!var}" ]; then
+              echo "ERROR: Missing GitHub Secret '$var'."
+              exit 1
+            fi
+          done
+
+          if [[ "$FTP_TARGET_DIR" != /* ]] || [[ "$FTP_TARGET_DIR" != */ ]]; then
+            echo "ERROR: FTP_TARGET_DIR must start and end with '/'."
+            exit 1
+          fi
+
+          echo "All FTP secrets are present and FTP_TARGET_DIR format is valid."
+
+      - name: Test FTP Connectivity (Dry Run)
+        if: ${{ inputs.dry_run }}
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_TARGET_DIR: ${{ secrets.FTP_TARGET_DIR }}
+        run: |
+          curl --silent --show-error --fail --list-only --ftp-pasv \
+            --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
+            --output /dev/null \
+            "ftp://${FTP_SERVER}:${FTP_PORT}${FTP_TARGET_DIR}"
+          echo "FTP connectivity test succeeded; no files were uploaded."
+
+      - name: Deploy Website
+        if: ${{ !inputs.dry_run }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT }}
+          protocol: ftp
+          server-dir: ${{ secrets.FTP_TARGET_DIR }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.vscode/**
+            .vscode/**
+            .github/**
+            bloodline/**
+            README.md
+            Dockerfile
+            *.sql
+            *.zip
+            **/*.zip
+            .env
+            .env.*
+            **/.env
+            **/.env.*
+            database.php
+            config/database.php
+            config/brevo.php
+            config/razorpay.php
+            config/app.php
+            config/database.example.php
+            config/brevo.example.php
+            config/razorpay.example.php
+            config/app.example.php
+            config_brevo.php
+            BrevoMailer.php
+            index (1).php
+            uploads/**
+            images/uploads/**
