@@ -1,0 +1,16 @@
+# Never serve backups, database files, credentials, or development files.
+Options -Indexes
+
+<FilesMatch "(?i)(^\.|\.(sql|zip|log|md|json|ya?ml|example\.php)$|^Dockerfile$|^config_brevo\.php$|^BrevoMailer\.php$|^index \(1\)\.php$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.(git|github|vscode)(/|$)"
+</IfModule>

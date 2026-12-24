@@ -4,19 +4,25 @@
  */
 require_once __DIR__ . '/../Models/Donor.php';
 require_once __DIR__ . '/../Models/DonorDonation.php';
+require_once __DIR__ . '/../Models/RateLimiter.php';
 require_once __DIR__ . '/../Models/PasswordReset.php';
+require_once __DIR__ . '/../Models/PinSetupRequest.php';
 
 class DonorController extends BaseController
 {
     private Donor $donorModel;
     private DonorDonation $donationModel;
     private PasswordReset $passwordResetModel;
+    private PinSetupRequest $pinSetupModel;
+    private RateLimiter $limiter;
 
     public function __construct(mysqli $conn)
     {
         $this->donorModel = new Donor($conn);
         $this->donationModel = new DonorDonation($conn);
         $this->passwordResetModel = new PasswordReset($conn);
+        $this->pinSetupModel = new PinSetupRequest($conn);
+        $this->limiter = new RateLimiter($conn);
     }
 
     public function register(): void
@@ -65,17 +71,8 @@ class DonorController extends BaseController
                                 'Initial registration donation date'
                             );
                         }
-                        self::ensureSession();
-                        if (!headers_sent()) {
-                            session_regenerate_id(true);
-                        }
-                        unset($_SESSION['admin_id'], $_SESSION['admin_username']);
-                        $_SESSION['donor_id'] = $newDonorId;
-                        $_SESSION['user_role'] = 'donor';
-                        if (!headers_sent()) {
-                            header('Location: index.php?page=home');
-                            exit;
-                        }
+                        self::signIn('donor', $newDonorId);
+                        self::redirect('index.php?page=home');
                     }
                     $form = array_map(static fn() => '', $form);
                 }
@@ -103,15 +100,17 @@ class DonorController extends BaseController
 
         $error = '';
         $donors = [];
+        // Checked here as well as in index.php: phone numbers are for signed-in users only.
+        $showPhones = self::currentRole() !== 'guest';
 
         if ($searched) {
             if ($bloodGroup !== '' && !in_array($bloodGroup, Donor::ALLOWED_GROUPS, true)) {
                 $error = 'Please select a valid blood group.';
             } else {
-                $donors = $this->donorModel->search($bloodGroup, $city, $state);
+                $donors = $this->donorModel->search($bloodGroup, $city, $state, $showPhones);
             }
         } else {
-            $donors = $this->donorModel->getRecent(10);
+            $donors = $this->donorModel->getRecent(10, $showPhones);
         }
 
         $this->render('donors/search', [
@@ -125,6 +124,7 @@ class DonorController extends BaseController
             'searched'      => $searched,
             'error'         => $error,
             'donors'        => $donors,
+            'showPhones'    => $showPhones,
         ]);
     }
 
@@ -161,62 +161,26 @@ class DonorController extends BaseController
                 $message = 'Security token expired or invalid. Please try again.';
                 $messageType = 'error';
                 if (($_POST['auth_entry'] ?? '') === '1') {
-                    $_SESSION['auth_notice'] = $message;
-                    header('Location: index.php');
-                    exit;
+                    self::redirectToLogin($message, 'donor');
                 }
             } elseif ($action === 'logout') {
-                unset($_SESSION['donor_id']);
-                if (($_SESSION['user_role'] ?? '') === 'donor') {
-                    unset($_SESSION['user_role']);
-                }
-                if (!headers_sent()) {
-                    session_regenerate_id(true);
-                    header('Location: index.php');
-                    exit;
-                }
-                $message = 'You have securely logged out of your donor account.';
-                $messageType = 'success';
+                self::signOut();
+                self::redirect('index.php');
             } elseif ($action === 'login') {
-                $res = $this->donorModel->authenticate($_POST['phone'] ?? '', $_POST['password'] ?? '');
-                $message = $res['message'];
-                $messageType = $res['ok'] ? 'success' : 'error';
-                if (!$res['ok'] && ($_POST['auth_entry'] ?? '') === '1') {
-                    $_SESSION['auth_notice'] = $message;
-                    header('Location: index.php');
-                    exit;
+                $identifier = (string)($_POST['phone'] ?? '');
+                $message = (string)$this->limiter->guardLogin('donor', $identifier, self::clientIp());
+                if ($message === '') {
+                    $res = $this->donorModel->authenticate($identifier, (string)($_POST['password'] ?? ''));
+                    if ($res['ok']) {
+                        $this->limiter->loginSucceeded('donor', $identifier);
+                        self::signIn('donor', (int)$res['donor_id']);
+                        self::redirect('index.php?page=home');
+                    }
+                    $message = $res['message'];
                 }
-                if ($res['ok']) {
-                    if (!headers_sent()) {
-                        session_regenerate_id(true);
-                    }
-                    unset($_SESSION['admin_id'], $_SESSION['admin_username']);
-                    $_SESSION['donor_id'] = (int)$res['donor_id'];
-                    $_SESSION['user_role'] = 'donor';
-                    if (!headers_sent()) {
-                        header('Location: index.php?page=home');
-                        exit;
-                    }
-                }
-            } elseif ($action === 'setup_pin') {
-                $res = $this->donorModel->setupLegacyPin(
-                    $_POST['setup_phone'] ?? '',
-                    trim($_POST['setup_blood_group'] ?? ''),
-                    $_POST['setup_password'] ?? ''
-                );
-                $message = $res['message'];
-                $messageType = $res['ok'] ? 'success' : 'error';
-                if ($res['ok']) {
-                    if (!headers_sent()) {
-                        session_regenerate_id(true);
-                    }
-                    unset($_SESSION['admin_id'], $_SESSION['admin_username']);
-                    $_SESSION['donor_id'] = (int)$res['donor_id'];
-                    $_SESSION['user_role'] = 'donor';
-                    if (!headers_sent()) {
-                        header('Location: index.php?page=home');
-                        exit;
-                    }
+                $messageType = 'error';
+                if (($_POST['auth_entry'] ?? '') === '1') {
+                    self::redirectToLogin($message, 'donor');
                 }
             } elseif ($action === 'update_profile' && self::isDonorLoggedIn()) {
                 $donorId = (int)$_SESSION['donor_id'];
@@ -328,6 +292,40 @@ class DonorController extends BaseController
         ]);
     }
 
+    /** First-time PIN setup for donors who registered before PINs existed. */
+    public function setupPin(): void
+    {
+        $message = '';
+        $messageType = '';
+        $form = ['phone' => '', 'blood_group' => '', 'email' => ''];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            foreach ($form as $key => $unused) {
+                $form[$key] = trim((string)($_POST[$key] ?? ''));
+            }
+            if (!self::verifyCsrf()) {
+                $message = 'Security verification failed. Please reload the page and try again.';
+                $messageType = 'error';
+            } else {
+                $wait = $this->limiter->hit('pin-setup', self::clientIp(), 10, 3600);
+                $res = $wait !== null
+                    ? ['ok' => false, 'message' => RateLimiter::waitMessage($wait)]
+                    : $this->pinSetupModel->submit($form['phone'], $form['blood_group'], $form['email'], self::resetBaseUrl());
+                $message = $res['message'];
+                $messageType = $res['ok'] ? 'success' : 'error';
+            }
+        }
+
+        $this->render('donors/setup_pin', [
+            'pageTitle'     => 'Set Up Your Donor PIN | BloodLine',
+            'activePage'    => 'setup-pin',
+            'allowedGroups' => Donor::ALLOWED_GROUPS,
+            'message'       => $message,
+            'messageType'   => $messageType,
+            'form'          => $form,
+        ]);
+    }
+
     public function forgotPassword(): void
     {
         $message = '';
@@ -341,19 +339,21 @@ class DonorController extends BaseController
                 $message = 'Security verification failed. Please reload the page and try again.';
                 $messageType = 'error';
             } else {
-                $res = $this->passwordResetModel->requestReset($identifier, $this->buildResetBaseUrl());
+                $wait = $this->limiter->hit('reset-request', self::clientIp(), 20, 3600);
+                $res = $wait !== null
+                    ? ['ok' => false, 'message' => RateLimiter::waitMessage($wait)]
+                    : $this->passwordResetModel->requestReset($identifier, self::resetBaseUrl());
                 $message = $res['message'];
                 $messageType = $res['ok'] ? 'success' : 'error';
                 if ($res['ok']) {
-                    $sentIdentifier = $res['identifier'] ?? $identifier;
-                    $identifier = '';
+                    $sentIdentifier = $identifier;
                 }
             }
         }
 
         $this->render('donors/forgot_password', [
             'pageTitle'      => 'Forgot Donor PIN / Password | BloodLine',
-            'activePage'     => 'portal',
+            'activePage'     => 'forgot-password',
             'message'        => $message,
             'messageType'    => $messageType,
             'identifier'     => $identifier,
@@ -411,13 +411,8 @@ class DonorController extends BaseController
         ]);
     }
 
-    private function buildResetBaseUrl(): string
+    private static function resetBaseUrl(): string
     {
-        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['SERVER_PORT'] ?? '') === '443');
-        $scheme = $isHttps ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
-        return "{$scheme}://{$host}{$dir}/index.php?page=reset-password";
+        return self::appUrl() . '?page=reset-password';
     }
 }

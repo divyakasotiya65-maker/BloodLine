@@ -13,11 +13,10 @@ class BloodRequest
 
     public function getOpenRequests(string $bloodGroup = ''): array
     {
-        $this->ensureSchema();
         $requests = [];
         if ($bloodGroup !== '' && in_array($bloodGroup, Donor::ALLOWED_GROUPS, true)) {
             $stmt = $this->conn->prepare(
-                "SELECT id, patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes, created_at
+                "SELECT id, donor_id, hospital_id, patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes, created_at
                  FROM blood_requests
                  WHERE status = 'Open' AND blood_group = ?
                  ORDER BY FIELD(urgency, 'Critical', 'Urgent', 'Normal'), created_at DESC"
@@ -32,7 +31,7 @@ class BloodRequest
             $stmt->close();
         } else {
             $res = $this->conn->query(
-                "SELECT id, patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes, created_at
+                "SELECT id, donor_id, hospital_id, patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes, created_at
                  FROM blood_requests
                  WHERE status = 'Open'
                  ORDER BY FIELD(urgency, 'Critical', 'Urgent', 'Normal'), created_at DESC"
@@ -49,7 +48,6 @@ class BloodRequest
 
     public function getAll(string $status = '', string $bloodGroup = ''): array
     {
-        $this->ensureSchema();
         $requests = [];
         $status = trim($status);
         $bloodGroup = trim($bloodGroup);
@@ -120,9 +118,9 @@ class BloodRequest
         return 0;
     }
 
-    public function create(array $data, ?int $hospitalId = null): array
+    /** The hospital or donor passed here becomes the owner, who may later close the request. */
+    public function create(array $data, ?int $hospitalId = null, ?int $donorId = null): array
     {
-        $this->ensureSchema();
         $patientName = trim($data['patient_name'] ?? '');
         $bloodGroup = trim($data['blood_group'] ?? '');
         $units = (int)($data['units_needed'] ?? 1);
@@ -150,6 +148,15 @@ class BloodRequest
         if ($contactName === '' || !preg_match('/^[0-9]{10}$/', $contactPhone)) {
             return ['ok' => false, 'message' => 'Please enter the attendant name and a 10-digit mobile number.'];
         }
+        if (mb_strlen($patientName) > 100 || mb_strlen($contactName) > 100) {
+            return ['ok' => false, 'message' => 'Patient and attendant names can have at most 100 characters.'];
+        }
+        if (mb_strlen($hospitalName) > 150 || mb_strlen($city) > 80 || mb_strlen($state) > 80) {
+            return ['ok' => false, 'message' => 'Hospital name can have at most 150 characters; city and state at most 80 each.'];
+        }
+        if (mb_strlen($notes) > 2000) {
+            return ['ok' => false, 'message' => 'Notes can have at most 2000 characters.'];
+        }
         if (!in_array($urgency, ['Critical', 'Urgent', 'Normal'], true)) {
             $urgency = 'Urgent';
         }
@@ -166,48 +173,27 @@ class BloodRequest
         $reqDateVal = $requiredDate !== '' ? $requiredDate : null;
         $notesVal = $notes !== '' ? $notes : null;
 
-        if ($hospitalId !== null && $hospitalId > 0) {
-            $stmt = $this->conn->prepare(
-                'INSERT INTO blood_requests
-                 (patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes, hospital_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            $stmt->bind_param(
-                'ssissssssssi',
-                $patientName,
-                $bloodGroup,
-                $units,
-                $hospitalName,
-                $city,
-                $state,
-                $contactName,
-                $contactPhone,
-                $urgency,
-                $reqDateVal,
-                $notesVal,
-                $hospitalId
-            );
-        } else {
-            $stmt = $this->conn->prepare(
-                'INSERT INTO blood_requests
-                 (patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            $stmt->bind_param(
-                'ssissssssss',
-                $patientName,
-                $bloodGroup,
-                $units,
-                $hospitalName,
-                $city,
-                $state,
-                $contactName,
-                $contactPhone,
-                $urgency,
-                $reqDateVal,
-                $notesVal
-            );
-        }
+        $stmt = $this->conn->prepare(
+            'INSERT INTO blood_requests
+             (hospital_id, donor_id, patient_name, blood_group, units_needed, hospital_name, city, state, contact_name, contact_phone, urgency, required_date, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->bind_param(
+            'iississssssss',
+            $hospitalId,
+            $donorId,
+            $patientName,
+            $bloodGroup,
+            $units,
+            $hospitalName,
+            $city,
+            $state,
+            $contactName,
+            $contactPhone,
+            $urgency,
+            $reqDateVal,
+            $notesVal
+        );
         $ok = $stmt->execute();
         $stmt->close();
 
@@ -227,6 +213,34 @@ class BloodRequest
         $affected = $stmt->affected_rows > 0;
         $stmt->close();
         return $affected;
+    }
+
+    /** Close an open request only if this hospital created it. */
+    public function closeForHospital(int $id, int $hospitalId): bool
+    {
+        return $this->closeOwned('hospital_id', $id, $hospitalId);
+    }
+
+    /** Close an open request only if this donor posted it. */
+    public function closeForDonor(int $id, int $donorId): bool
+    {
+        return $this->closeOwned('donor_id', $id, $donorId);
+    }
+
+    /** $ownerColumn is always one of the two literals above, never user input. */
+    private function closeOwned(string $ownerColumn, int $id, int $ownerId): bool
+    {
+        if ($id <= 0 || $ownerId <= 0) {
+            return false;
+        }
+        $stmt = $this->conn->prepare(
+            "UPDATE blood_requests SET status = 'Fulfilled' WHERE id = ? AND status = 'Open' AND {$ownerColumn} = ?"
+        );
+        $stmt->bind_param('ii', $id, $ownerId);
+        $stmt->execute();
+        $closed = $stmt->affected_rows > 0;
+        $stmt->close();
+        return $closed;
     }
 
     public function delete(int $id): bool
@@ -284,22 +298,6 @@ class BloodRequest
             return $created->format('d M Y');
         } catch (Exception $ex) {
             return 'Recently';
-        }
-    }
-
-    private function ensureSchema(): void
-    {
-        try {
-            $res = $this->conn->query("SHOW COLUMNS FROM blood_requests LIKE 'required_date'");
-            if ($res) {
-                $hasCol = $res->num_rows > 0;
-                $res->free();
-                if (!$hasCol) {
-                    $this->conn->query('ALTER TABLE blood_requests ADD COLUMN required_date DATE DEFAULT NULL AFTER urgency');
-                }
-            }
-        } catch (Throwable $e) {
-            error_log('BloodRequest ensureSchema warning: ' . $e->getMessage());
         }
     }
 }

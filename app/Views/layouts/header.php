@@ -11,7 +11,7 @@ $isAdmin = BaseController::isAdminLoggedIn();
 $isHospital = BaseController::isHospitalLoggedIn();
 $currentRole = BaseController::currentRole();
 $minimalAuthHeader = $currentRole === 'guest' && in_array($activePage, [
-    'portal', 'register', 'forgot-password', 'reset-password', 'admin', 'hospital-register', 'hospital-login'
+    'portal', 'register', 'setup-pin', 'forgot-password', 'reset-password', 'admin', 'hospital-register', 'hospital-login'
 ], true);
 $profileName = $isDonor
     ? 'BloodLine Donor'
@@ -60,7 +60,7 @@ $settingsHref = $isDonor
 <div class="top-bar">
     <div class="container top-bar-row">
         <div class="top-bar-left">
-            <span class="top-bar-item">National Voluntary Blood Donor &amp; Emergency Request Portal</span>
+            <span class="top-bar-item">Voluntary Blood Donor &amp; Emergency Request Portal</span>
             <span class="top-bar-item">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 <a href="tel:104">Helpline: 104 / 1910</a>
@@ -206,6 +206,11 @@ $settingsHref = $isDonor
                 Hospitals
             </a>
 
+            <a class="<?php echo $activePage === 'support' ? 'active' : ''; ?>" href="index.php?page=support">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                Support BloodLine
+            </a>
+
             <?php if ($currentRole === 'guest'): ?>
                 <a class="<?php echo $activePage === 'hospital-register' ? 'active' : ''; ?>" href="index.php?page=hospital-register">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
@@ -314,7 +319,7 @@ $settingsHref = $isDonor
             </div>
         </div>
         <div class="bl-drawer-helpline">
-            <strong>24&times;7 National Blood Helpline:</strong> 104 / 1910<br>
+            <strong>Blood Helpline:</strong> 104 / 1910<br>
             <strong>Email:</strong> support@bloodline.in
         </div>
     </div>
@@ -327,13 +332,11 @@ document.addEventListener("DOMContentLoaded", function () {
     var backdrop = document.getElementById("bl-drawer-backdrop");
     var drawer = document.getElementById("bl-menu-drawer");
     if (!openBtn || !drawer) return;
-    drawer.setAttribute("aria-hidden", window.matchMedia("(max-width: 979px)").matches ? "true" : "false");
 
     function setDrawer(open) {
         document.body.classList.toggle("drawer-open", open);
         openBtn.setAttribute("aria-expanded", open ? "true" : "false");
-        var isMobile = window.matchMedia("(max-width: 979px)").matches;
-        drawer.setAttribute("aria-hidden", isMobile && !open ? "true" : "false");
+        drawer.setAttribute("aria-hidden", open ? "false" : "true");
         if (backdrop) {
             backdrop.setAttribute("aria-hidden", open ? "false" : "true");
         }
@@ -358,14 +361,7 @@ document.addEventListener("DOMContentLoaded", function () {
             setDrawer(false);
         }
     });
-    window.addEventListener("resize", function () {
-        var isMobile = window.matchMedia("(max-width: 979px)").matches;
-        var isExpanded = document.body.classList.contains("drawer-open");
-        drawer.setAttribute("aria-hidden", isMobile && !isExpanded ? "true" : "false");
-        if (!isMobile && backdrop) {
-            backdrop.setAttribute("aria-hidden", "true");
-        }
-    });
+
 });
 </script>
 <?php endif; ?>

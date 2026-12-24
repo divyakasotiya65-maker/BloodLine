@@ -35,11 +35,13 @@ class Donor
         return $stats;
     }
 
-    public function getRecent(int $limit = 10): array
+    /** Phone numbers are read from the database only when the caller is allowed to see them. */
+    public function getRecent(int $limit = 10, bool $includePhone = false): array
     {
         $donors = [];
+        $phoneColumn = $includePhone ? 'phone' : 'NULL AS phone';
         $stmt = $this->conn->prepare(
-            'SELECT id, name, phone, blood_group, city, state, age, last_donation FROM donors ORDER BY created_at DESC LIMIT ?'
+            "SELECT id, name, {$phoneColumn}, blood_group, city, state, age, last_donation FROM donors ORDER BY created_at DESC LIMIT ?"
         );
         if ($stmt) {
             $stmt->bind_param('i', $limit);
@@ -55,11 +57,12 @@ class Donor
         return $donors;
     }
 
-    public function search(string $bloodGroup, string $city, string $state = ''): array
+    public function search(string $bloodGroup, string $city, string $state = '', bool $includePhone = false): array
     {
         $donors = [];
+        $phoneColumn = $includePhone ? 'phone' : 'NULL AS phone';
         $stmt = $this->conn->prepare(
-            "SELECT id, name, phone, blood_group, city, state, age, last_donation
+            "SELECT id, name, {$phoneColumn}, blood_group, city, state, age, last_donation
              FROM donors
              WHERE (? = '' OR blood_group = ?)
                AND (? = '' OR LOWER(TRIM(state)) = LOWER(TRIM(?)))
@@ -67,7 +70,7 @@ class Donor
              ORDER BY name ASC"
         );
         if ($stmt) {
-            $cityLike = '%' . $city . '%';
+            $cityLike = '%' . addcslashes($city, '%_\\') . '%';
             $stmt->bind_param('ssssss', $bloodGroup, $bloodGroup, $state, $state, $city, $cityLike);
             $stmt->execute();
             $res = $stmt->get_result();
@@ -150,8 +153,9 @@ class Donor
         if (strlen($password) < 4) {
             return ['ok' => false, 'message' => 'Please set a Donor PIN / Password of at least 4 characters so you can update your profile later.', 'duplicate' => false];
         }
-        if ($lastDonation !== '' && $lastDonation > date('Y-m-d')) {
-            return ['ok' => false, 'message' => 'Last donation date cannot be in the future.', 'duplicate' => false];
+        $detailError = self::validateDetails($name, $email, $city, $state, $lastDonation);
+        if ($detailError !== null) {
+            return ['ok' => false, 'message' => $detailError, 'duplicate' => false];
         }
 
         if ($this->phoneExists($phone)) {
@@ -191,71 +195,32 @@ class Donor
             return ['ok' => false, 'message' => 'Please enter a valid email address or 10-digit mobile number and password.'];
         }
 
-        $email = $isEmail ? $identifier : '';
+        // Search one column only: an empty email must never match a phone login.
+        $value = $isEmail ? $identifier : $phone;
         $stmt = $this->conn->prepare(
-            'SELECT id, password_hash FROM donors WHERE phone = ? OR LOWER(email) = LOWER(?) LIMIT 1'
+            $isEmail
+                ? 'SELECT id, password_hash FROM donors WHERE LOWER(email) = LOWER(?) ORDER BY id ASC'
+                : 'SELECT id, password_hash FROM donors WHERE phone = ? ORDER BY id ASC'
         );
-        $stmt->bind_param('ss', $phone, $email);
+        $stmt->bind_param('s', $value);
         $stmt->execute();
         $res = $stmt->get_result();
-        $row = $res->fetch_assoc();
+        $rows = $res->fetch_all(MYSQLI_ASSOC);
         $res->free();
         $stmt->close();
 
-        if (!$row) {
-            return ['ok' => false, 'message' => 'No registered donor was found with that email address or mobile number.'];
-        }
-        if (empty($row['password_hash'])) {
-            return ['ok' => false, 'message' => "This account was created before Donor PINs were enabled. Use 'Registered Earlier Without a PIN?' on the right to set a PIN."];
-        }
-        if (!password_verify($password, $row['password_hash'])) {
-            return ['ok' => false, 'message' => 'Incorrect PIN / Password. Please try again.'];
+        // Family members may share an email address, so check each matching account.
+        foreach ($rows as $row) {
+            if (!empty($row['password_hash']) && password_verify($password, $row['password_hash'])) {
+                return ['ok' => true, 'donor_id' => (int)$row['id'], 'message' => 'Signed in successfully.'];
+            }
         }
 
-        return ['ok' => true, 'donor_id' => (int)$row['id'], 'message' => 'Signed in successfully.'];
+        return [
+            'ok' => false,
+            'message' => 'Email, mobile number, or PIN is incorrect. If you registered before PINs were introduced, choose "Set up your PIN".',
+        ];
     }
-
-    public function setupLegacyPin(string $phone, string $bloodGroup, string $newPin): array
-    {
-        $phone = preg_replace('/\D+/', '', $phone);
-        if (!preg_match('/^[0-9]{10}$/', $phone) || !in_array($bloodGroup, self::ALLOWED_GROUPS, true)) {
-            return ['ok' => false, 'message' => 'Please enter your 10-digit mobile number and select your registered blood group.'];
-        }
-        if (strlen($newPin) < 4) {
-            return ['ok' => false, 'message' => 'Please choose a PIN / Password of at least 4 characters.'];
-        }
-
-        $stmt = $this->conn->prepare('SELECT id, blood_group, password_hash FROM donors WHERE phone = ? LIMIT 1');
-        $stmt->bind_param('s', $phone);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $row = $res->fetch_assoc();
-        $res->free();
-        $stmt->close();
-
-        if (!$row) {
-            return ['ok' => false, 'message' => 'No donor record found for that mobile number.'];
-        }
-        if (!empty($row['password_hash'])) {
-            return ['ok' => false, 'message' => 'This account already has a PIN set. Please sign in using the login form.'];
-        }
-        if ($row['blood_group'] !== $bloodGroup) {
-            return ['ok' => false, 'message' => 'The blood group does not match our record for this mobile number.'];
-        }
-
-        $donorId = (int)$row['id'];
-        $hash = password_hash($newPin, PASSWORD_DEFAULT);
-        $upd = $this->conn->prepare('UPDATE donors SET password_hash = ? WHERE id = ?');
-        $upd->bind_param('si', $hash, $donorId);
-        $ok = $upd->execute();
-        $upd->close();
-
-        if ($ok) {
-            return ['ok' => true, 'donor_id' => $donorId, 'message' => 'PIN activated! You are now signed in and can update your details below.'];
-        }
-        return ['ok' => false, 'message' => 'Could not activate PIN. Please try again.'];
-    }
-
     public function findById(int $id): ?array
     {
         $stmt = $this->conn->prepare(
@@ -293,8 +258,9 @@ class Donor
         if ($age < 18 || $age > 65) {
             return ['ok' => false, 'message' => 'Age must be between 18 and 65 years.'];
         }
-        if ($lastDonation !== '' && $lastDonation > date('Y-m-d')) {
-            return ['ok' => false, 'message' => 'Last donation date cannot be in the future.'];
+        $detailError = self::validateDetails($name, $email, $city, $state, $lastDonation);
+        if ($detailError !== null) {
+            return ['ok' => false, 'message' => $detailError];
         }
         if ($newPassword !== '' && strlen($newPassword) < 4) {
             return ['ok' => false, 'message' => 'New PIN / Password must be at least 4 characters.'];
@@ -383,8 +349,9 @@ class Donor
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['ok' => false, 'message' => 'Please enter a valid email address.'];
         }
-        if ($lastDonation !== '' && $lastDonation > date('Y-m-d')) {
-            return ['ok' => false, 'message' => 'Last donation date cannot be in the future.'];
+        $detailError = self::validateDetails($name, $email, $city, $state, $lastDonation);
+        if ($detailError !== null) {
+            return ['ok' => false, 'message' => $detailError];
         }
 
         $emailVal = $email !== '' ? $email : null;
@@ -456,6 +423,30 @@ class Donor
         }
         $left = 90 - $days;
         return ['label' => "Eligible in {$left} days (" . $dt->modify('+90 days')->format('d M Y') . ')', 'bg' => '#fffbeb', 'color' => '#b45309'];
+    }
+
+    /** Checks shared by registration and profile updates. Returns an error message or null. */
+    private static function validateDetails(string $name, string $email, string $city, string $state, string $lastDonation): ?string
+    {
+        if (mb_strlen($name) > 100) {
+            return 'Name can have at most 100 characters.';
+        }
+        if (mb_strlen($email) > 120) {
+            return 'Email address can have at most 120 characters.';
+        }
+        if (mb_strlen($city) > 80 || mb_strlen($state) > 80) {
+            return 'City and state can have at most 80 characters each.';
+        }
+        if ($lastDonation !== '') {
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $lastDonation);
+            if (!$date || $date->format('Y-m-d') !== $lastDonation) {
+                return 'Please enter a valid last donation date.';
+            }
+            if ($lastDonation > date('Y-m-d')) {
+                return 'Last donation date cannot be in the future.';
+            }
+        }
+        return null;
     }
 
     private function phoneExists(string $phone): bool

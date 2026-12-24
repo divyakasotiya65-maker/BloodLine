@@ -13,7 +13,6 @@ class DonorDonation
 
     public function getByDonor(int $donorId): array
     {
-        $this->ensureTable();
         $rows = [];
         if ($donorId <= 0) {
             return $rows;
@@ -39,7 +38,6 @@ class DonorDonation
 
     public function recordIfNew(int $donorId, string $donationDate, ?string $bloodBank = null, ?string $city = null, ?string $notes = null): bool
     {
-        $this->ensureTable();
         if ($donorId <= 0 || $donationDate === '' || $donationDate > date('Y-m-d')) {
             return false;
         }
@@ -75,25 +73,5 @@ class DonorDonation
         $ok = $ins->execute();
         $ins->close();
         return $ok;
-    }
-
-    private function ensureTable(): void
-    {
-        try {
-            $this->conn->query(
-                'CREATE TABLE IF NOT EXISTS donor_donations (
-                    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    donor_id INT NOT NULL,
-                    donation_date DATE NOT NULL,
-                    blood_bank VARCHAR(150) DEFAULT NULL,
-                    city VARCHAR(80) DEFAULT NULL,
-                    notes VARCHAR(255) DEFAULT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    INDEX idx_donor_donations_donor (donor_id)
-                ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-            );
-        } catch (Throwable $e) {
-            error_log('DonorDonation ensureTable warning: ' . $e->getMessage());
-        }
     }
 }

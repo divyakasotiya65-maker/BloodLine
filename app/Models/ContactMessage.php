@@ -13,7 +13,6 @@ class ContactMessage
 
     public function create(array $data): array
     {
-        $this->ensureTable();
         $name = trim($data['name'] ?? '');
         $email = trim($data['email'] ?? '');
         $phone = preg_replace('/\D+/', '', $data['phone'] ?? '');
@@ -54,7 +53,6 @@ class ContactMessage
 
     public function getRecent(int $limit = 15): array
     {
-        $this->ensureTable();
         $rows = [];
         $stmt = $this->conn->prepare(
             'SELECT id, name, email, phone, subject, message, status, created_at FROM contact_messages ORDER BY id DESC LIMIT ?'
@@ -86,25 +84,5 @@ class ContactMessage
         $affected = $stmt->affected_rows > 0;
         $stmt->close();
         return $affected;
-    }
-
-    private function ensureTable(): void
-    {
-        try {
-            $this->conn->query(
-                'CREATE TABLE IF NOT EXISTS contact_messages (
-                    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    name VARCHAR(100) NOT NULL,
-                    email VARCHAR(120) NOT NULL,
-                    phone VARCHAR(15) DEFAULT NULL,
-                    subject VARCHAR(150) NOT NULL,
-                    message TEXT NOT NULL,
-                    status ENUM(\'New\', \'Reviewed\') NOT NULL DEFAULT \'New\',
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-            );
-        } catch (Throwable $e) {
-            error_log('ContactMessage ensureTable warning: ' . $e->getMessage());
-        }
     }
 }

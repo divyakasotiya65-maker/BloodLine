@@ -33,7 +33,7 @@ class HomeController extends BaseController
         $stats = $this->donorModel->getHomeStats();
 
         $this->render('pages/about', [
-            'pageTitle'        => 'About BloodLine | National Voluntary Donor Portal',
+            'pageTitle'        => 'About BloodLine | Voluntary Donor Portal',
             'activePage'       => 'about',
             'donorCount'       => $stats['total_donors'],
             'cityCount'        => $stats['total_cities'],

@@ -1,24 +1,35 @@
+
 name: Deploy BloodLine to InfinityFree (FTP)
 
+# A push only runs the PHP checks. Uploading is always started by hand and must be confirmed.
 on:
   push:
     branches:
-         - mvc-project
+      - mvc-project
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Safe test mode: verify FTP login and list remote htdocs directory without uploading files"
-        required: false
+        description: "Test FTP connectivity without uploading files"
+        required: true
         default: true
         type: boolean
+      confirm:
+        description: "To upload to the live site, untick the test above and type DEPLOY"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
-  pre-deploy-check:
-    name: Pre-Deploy PHP & File Check
+  validate:
+    name: PHP Validation
+    if: github.ref == 'refs/heads/mvc-project'
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
       - name: Setup PHP
@@ -27,7 +38,7 @@ jobs:
           php-version: "8.2"
           coverage: none
 
-      - name: Validate PHP syntax
+      - name: Check PHP Syntax
         run: |
           find . -type f -name "*.php" \
             -not -path "./.git/*" \
@@ -35,31 +46,36 @@ jobs:
             -not -path "./Bloodline.zip/*" \
             -print0 | xargs -0 -n1 php -l
 
-      - name: Verify BloodLine MVC entry point and directories
+      - name: Check MVC Structure
         run: |
-          for path in "index.php" "app/Controllers" "app/Models" "app/Views" "assets" "images"; do
-            if [ ! -e "$path" ]; then
-              echo "ERROR: Missing required BloodLine path: $path"
+          for path in index.php app/Controllers app/Models app/Views app/Services assets images; do
+            test -e "$path" || {
+              echo "Missing: $path"
               exit 1
-            fi
+            }
           done
-          echo "BloodLine MVC structure verified."
 
-  deploy-infinityfree:
-    name: FTP Deploy to InfinityFree
-    needs: pre-deploy-check
+  deploy:
+    name: Deploy to InfinityFree
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/mvc-project'
+    needs: validate
     runs-on: ubuntu-latest
-    # Safe guard: pushes to main will NOT upload until you set Repository Variable
-    # ENABLE_INFINITYFREE_DEPLOY = true (or run manually via workflow_dispatch).
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      vars.ENABLE_INFINITYFREE_DEPLOY == 'true'
 
     steps:
-      - name: Checkout repository
+      - name: Require Confirmation Before Uploading
+        if: ${{ !inputs.dry_run }}
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "DEPLOY" ]; then
+            echo "ERROR: Type DEPLOY in the confirmation box to upload to the live site."
+            exit 1
+          fi
+
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Validate FTP Secrets and Target Directory format
+      - name: Verify FTP Secrets and Target Directory
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -75,14 +91,14 @@ jobs:
           done
 
           if [[ "$FTP_TARGET_DIR" != /* ]] || [[ "$FTP_TARGET_DIR" != */ ]]; then
-            echo "ERROR: FTP_TARGET_DIR must start and end with '/' (for example: /htdocs/ or /yourdomain.com/htdocs/)."
+            echo "ERROR: FTP_TARGET_DIR must start and end with '/'."
             exit 1
           fi
 
           echo "All FTP secrets are present and FTP_TARGET_DIR format is valid."
 
-      - name: Safe Dry-Run (Verify FTP connection and list target directory)
-       if: github.ref == 'refs/heads/mvc-project' && needs.pre-deploy-check.result == 'success'
+      - name: Test FTP Connectivity (Dry Run)
+        if: ${{ inputs.dry_run }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -90,15 +106,14 @@ jobs:
           FTP_PORT: ${{ secrets.FTP_PORT }}
           FTP_TARGET_DIR: ${{ secrets.FTP_TARGET_DIR }}
         run: |
-          echo "Running safe dry-run against InfinityFree FTP target directory..."
-          LISTING=$(curl --silent --show-error --fail --list-only --ftp-pasv \
+          curl --silent --show-error --fail --list-only --ftp-pasv \
             --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
-            "ftp://${FTP_SERVER}:${FTP_PORT}${FTP_TARGET_DIR}")
-          echo "$LISTING" | head -n 40
-          echo "Dry-run succeeded. Confirm index.php and your live folders appear above before disabling dry_run."
+            --output /dev/null \
+            "ftp://${FTP_SERVER}:${FTP_PORT}${FTP_TARGET_DIR}"
+          echo "FTP connectivity test succeeded; no files were uploaded."
 
-      - name: Deploy MVC project files to InfinityFree htdocs
-        if: github.event_name == 'push' || inputs.dry_run == false
+      - name: Deploy Website
+        if: ${{ !inputs.dry_run }}
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -111,24 +126,28 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
-            .github/**
-             **/.vscode/**
+            **/.vscode/**
             .vscode/**
+            .github/**
+            bloodline/**
             README.md
             Dockerfile
             *.sql
             *.zip
-             **/*.zip
+            **/*.zip
             .env
             .env.*
             **/.env
             **/.env.*
-            Bloodline.zip/**
-            config/database.php
             database.php
+            config/database.php
             config/brevo.php
+            config/razorpay.php
+            config/app.php
             config/database.example.php
             config/brevo.example.php
+            config/razorpay.example.php
+            config/app.example.php
             config_brevo.php
             BrevoMailer.php
             index (1).php

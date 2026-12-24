@@ -55,8 +55,8 @@ class Hospital
     public function authenticate(string $email, string $password): array
     {
         $email = strtolower(trim($email));
-        if ($email === '' || $password === '') {
-            return ['ok' => false, 'message' => 'Enter your email and password.'];
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+            return ['ok' => false, 'message' => 'Enter a valid email address and your password.'];
         }
 
         $stmt = $this->conn->prepare(
@@ -84,7 +84,7 @@ class Hospital
 
         unset($hospital['password_hash']);
         $hospital['id'] = (int)$hospital['id'];
-        return ['ok' => true, 'hospital' => $hospital];
+        return ['ok' => true, 'message' => 'Signed in successfully.', 'hospital' => $hospital];
     }
 
     public function findById(int $id): ?array
@@ -248,11 +248,12 @@ class Hospital
         if ($address === '' || mb_strlen($address) > 255) {
             return ['ok' => false, 'message' => 'Enter an address no longer than 255 characters.'];
         }
-        if ($city === '' || mb_strlen($city) > 100 || $state === '' || mb_strlen($state) > 100) {
-            return ['ok' => false, 'message' => 'Enter a city and state no longer than 100 characters each.'];
+        // blood_requests.city and .state hold 80 characters, and requests copy these values.
+        if ($city === '' || mb_strlen($city) > 80 || $state === '' || mb_strlen($state) > 80) {
+            return ['ok' => false, 'message' => 'Enter a city and state no longer than 80 characters each.'];
         }
         if (($passwordRequired || $password !== '') && (strlen($password) < 10 || strlen($password) > 72)) {
-            return ['ok' => false, 'message' => 'Password must be 10 to 72 bytes long.'];
+            return ['ok' => false, 'message' => 'Password must be between 10 and 72 characters long.'];
         }
 
         return [

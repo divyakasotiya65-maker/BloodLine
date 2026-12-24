@@ -68,11 +68,16 @@ require __DIR__ . '/../layouts/header.php';
                     </div>
                     <div class="hospital-field">
                         <label for="city">City *</label>
-                        <input id="city" name="city" maxlength="100" value="<?php echo BaseController::e($hospital['city']); ?>" required>
+                        <input id="city" name="city" maxlength="80" value="<?php echo BaseController::e($hospital['city']); ?>" required>
                     </div>
                     <div class="hospital-field">
                         <label for="state">State *</label>
-                        <input id="state" name="state" maxlength="100" value="<?php echo BaseController::e($hospital['state']); ?>" required>
+                        <input id="state" name="state" list="state-list" maxlength="80" value="<?php echo BaseController::e($hospital['state']); ?>" required>
+                        <datalist id="state-list">
+                            <?php foreach ($states as $st): ?>
+                                <option value="<?php echo BaseController::e($st); ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
                     </div>
                     <div class="hospital-field full">
                         <label for="address">Address *</label>
@@ -153,18 +158,37 @@ require __DIR__ . '/../layouts/header.php';
                                 <th>Required Date</th>
                                 <th>Status</th>
                                 <th>Submitted</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($requests as $request): ?>
                                 <tr>
-                                    <td><?php echo BaseController::e($request['patient_name']); ?></td>
+                                    <td>
+                                        <strong>#<?php echo (int)$request['id']; ?> <?php echo BaseController::e($request['patient_name']); ?></strong><br>
+                                        <small>Contact: <?php echo BaseController::e($request['contact_name']); ?>, <?php echo BaseController::e($request['contact_phone']); ?></small>
+                                        <?php if (!empty($request['notes'])): ?>
+                                            <br><small><?php echo nl2br(BaseController::e($request['notes'])); ?></small>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><strong><?php echo BaseController::e($request['blood_group']); ?></strong></td>
                                     <td><?php echo (int)$request['units_needed']; ?></td>
                                     <td><?php echo BaseController::e($request['urgency']); ?></td>
                                     <td><?php echo !empty($request['required_date']) ? BaseController::e(date('d M Y', strtotime($request['required_date']))) : '&mdash;'; ?></td>
                                     <td class="request-status"><?php echo BaseController::e($request['status']); ?></td>
                                     <td><?php echo BaseController::e(date('d M Y', strtotime($request['created_at']))); ?></td>
+                                    <td>
+                                        <?php if ($request['status'] === 'Open'): ?>
+                                            <form method="POST" action="index.php?page=hospital-dashboard&amp;section=requests" onsubmit="return confirm('Close this request as fulfilled?');">
+                                                <?php echo BaseController::csrfField(); ?>
+                                                <input type="hidden" name="action" value="hospital_close_request">
+                                                <input type="hidden" name="request_id" value="<?php echo (int)$request['id']; ?>">
+                                                <button type="submit" class="btn btn-white" style="padding:6px 11px;font-size:12.5px;white-space:nowrap;">Close Request</button>
+                                            </form>
+                                        <?php else: ?>
+                                            &mdash;
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

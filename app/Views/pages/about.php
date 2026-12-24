@@ -66,7 +66,7 @@ require __DIR__ . '/../layouts/header.php';
             <p>A public-interest voluntary blood donor directory and emergency hospital coordination platform connecting patients and blood donors across India.</p>
         </div>
         <div class="portal-banner-photo">
-            <img src="images/page-about.jpg" alt="BloodLine clinical team inside a modern accredited blood center">
+            <img src="images/page-about.jpg" alt="BloodLine clinical team inside a modern blood center">
         </div>
     </div>
 </section>
@@ -79,7 +79,7 @@ require __DIR__ . '/../layouts/header.php';
                 <strong>BloodLine</strong> was built to reduce the critical time lost when patients or hospital attendants search for compatible blood during medical emergencies, surgeries, and trauma care.
             </p>
             <p>
-                Inspired by national blood transfusion networks such as e-RaktKosh, BloodLine maintains a transparent, direct connection between voluntary blood donors and families in urgent need without middlemen or fees.
+                Inspired by blood transfusion networks such as e-RaktKosh, BloodLine maintains a transparent, direct connection between voluntary blood donors and families in urgent need without middlemen or fees.
             </p>
             <p style="margin-bottom:20px;">
                 Registered donors can maintain their own city, contact information, and last donation date through a secure personal dashboard that tracks the 90-day safe recovery interval.
@@ -93,17 +93,17 @@ require __DIR__ . '/../layouts/header.php';
         </section>
 
         <div class="photo-card">
-            <img src="images/page-about.jpg" alt="Doctors and nurses standing inside an accredited blood bank">
+            <img src="images/page-about.jpg" alt="Doctors and nurses standing inside a blood bank">
             <div class="photo-card-cap">
-                <strong>Accredited Medical Standards:</strong> BloodLine promotes strictly voluntary, non-remunerated blood donation in accordance with standard national transfusion safety guidelines.
+                <strong>Voluntary Donation Only:</strong> BloodLine promotes strictly voluntary, unpaid blood donation. Medical screening is always done by the hospital or blood bank.
             </div>
         </div>
     </div>
 
     <div class="pillars">
         <article class="pillar">
-            <h3>Verified Donor Registry</h3>
-            <p>Real donor records stored securely in MySQL with blood group, state, city, age, and donation eligibility status.</p>
+            <h3>Voluntary Donor Registry</h3>
+            <p>Donors register themselves with blood group, state, city, age, and last donation date. BloodLine does not check their medical details.</p>
         </article>
         <article class="pillar">
             <h3>Privacy &amp; Data Protection</h3>

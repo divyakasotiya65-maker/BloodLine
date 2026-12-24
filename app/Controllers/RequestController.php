@@ -4,6 +4,20 @@
  */
 class RequestController extends BaseController
 {
+    private const EMPTY_FORM = [
+        'patient_name' => '',
+        'blood_group' => '',
+        'units_needed' => '1',
+        'hospital_name' => '',
+        'city' => '',
+        'state' => '',
+        'contact_name' => '',
+        'contact_phone' => '',
+        'urgency' => 'Urgent',
+        'required_date' => '',
+        'notes' => '',
+    ];
+
     private BloodRequest $requestModel;
 
     public function __construct(mysqli $conn)
@@ -14,26 +28,13 @@ class RequestController extends BaseController
     public function index(): void
     {
         if (self::isHospitalLoggedIn()) {
-            header('Location: index.php?page=hospital-dashboard');
-            exit;
+            self::redirect('index.php?page=hospital-dashboard');
         }
 
-        $message = '';
-        $messageType = '';
-
-        $old = [
-            'patient_name' => '',
-            'blood_group' => '',
-            'units_needed' => '1',
-            'hospital_name' => '',
-            'city' => '',
-            'state' => '',
-            'contact_name' => '',
-            'contact_phone' => '',
-            'urgency' => 'Urgent',
-            'required_date' => '',
-            'notes' => '',
-        ];
+        $flash = self::takeFlash();
+        $message = $flash['message'];
+        $messageType = $flash['type'];
+        $old = self::EMPTY_FORM;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $action = $_POST['action'] ?? 'create_request';
@@ -42,51 +43,42 @@ class RequestController extends BaseController
                 $message = 'Security verification failed. Please refresh the page and submit again.';
                 $messageType = 'error';
             } elseif ($action === 'mark_fulfilled') {
-                $reqId = (int)($_POST['request_id'] ?? 0);
-                if ($this->requestModel->updateStatus($reqId, 'Fulfilled')) {
-                    $message = 'Request marked as fulfilled and removed from active requests.';
-                    $messageType = 'success';
+                if ($this->closeRequest((int)($_POST['request_id'] ?? 0))) {
+                    self::flash('success', 'Request marked as fulfilled and removed from active requests.');
+                } else {
+                    self::flash('error', 'Only the person who posted an open request, or an administrator, can mark it fulfilled.');
                 }
+                self::redirect('index.php?page=requests');
             } else {
-                foreach ($old as $key => $unused) {
-                    $old[$key] = trim($_POST[$key] ?? '');
+                foreach ($old as $key => $default) {
+                    $value = trim((string)($_POST[$key] ?? ''));
+                    $old[$key] = $value !== '' ? $value : $default;
                 }
                 $old['contact_phone'] = preg_replace('/\D+/', '', $old['contact_phone']);
-                if ($old['units_needed'] === '') {
-                    $old['units_needed'] = '1';
-                }
-                if ($old['urgency'] === '') {
-                    $old['urgency'] = 'Urgent';
-                }
 
-                $res = $this->requestModel->create($_POST);
-                $message = $res['message'];
-                $messageType = $res['ok'] ? 'success' : 'error';
-
+                $donorId = self::isDonorLoggedIn() ? (int)$_SESSION['donor_id'] : null;
+                $res = $this->requestModel->create($_POST, null, $donorId);
                 if ($res['ok']) {
-                    $old = [
-                        'patient_name' => '',
-                        'blood_group' => '',
-                        'units_needed' => '1',
-                        'hospital_name' => '',
-                        'city' => '',
-                        'state' => '',
-                        'contact_name' => '',
-                        'contact_phone' => '',
-                        'urgency' => 'Urgent',
-                        'required_date' => '',
-                        'notes' => '',
-                    ];
+                    // Redirect so refreshing the page does not post the request twice.
+                    self::flash('success', $res['message']);
+                    self::redirect('index.php?page=requests');
                 }
+                $message = $res['message'];
+                $messageType = 'error';
             }
         }
 
-        $filterGroup = trim($_GET['blood_group'] ?? '');
+        $filterGroup = trim((string)($_GET['blood_group'] ?? ''));
         if ($filterGroup !== '' && !in_array($filterGroup, Donor::ALLOWED_GROUPS, true)) {
             $filterGroup = '';
         }
 
         $requests = $this->requestModel->getOpenRequests($filterGroup);
+        foreach ($requests as &$request) {
+            $request['is_own'] = self::isDonorLoggedIn() && (int)$request['donor_id'] === (int)$_SESSION['donor_id'];
+            $request['can_close'] = $request['is_own'] || self::isAdminLoggedIn();
+        }
+        unset($request);
 
         $this->render('requests/index', [
             'pageTitle'     => 'Urgent Blood Requests | BloodLine',
@@ -99,5 +91,14 @@ class RequestController extends BaseController
             'filterGroup'   => $filterGroup,
             'requests'      => $requests,
         ]);
+    }
+
+    private function closeRequest(int $requestId): bool
+    {
+        if (self::isAdminLoggedIn()) {
+            return $this->requestModel->updateStatus($requestId, 'Fulfilled');
+        }
+        return self::isDonorLoggedIn()
+            && $this->requestModel->closeForDonor($requestId, (int)$_SESSION['donor_id']);
     }
 }

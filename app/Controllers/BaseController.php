@@ -4,13 +4,51 @@
  */
 class BaseController
 {
+    private const IDENTITY_KEYS = [
+        'donor_id', 'admin_id', 'admin_username', 'hospital_id', 'hospital_name', 'user_role',
+    ];
+
     public static function ensureSession(): void
     {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
             ini_set('session.use_only_cookies', '1');
-            ini_set('session.cookie_httponly', '1');
+            ini_set('session.use_strict_mode', '1');
+            session_set_cookie_params([
+                'lifetime' => 0,
+                'path'     => '/',
+                'secure'   => self::isHttps(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
             session_start();
         }
+    }
+
+    public static function isHttps(): bool
+    {
+        return (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+            || (string)($_SERVER['SERVER_PORT'] ?? '') === '443';
+    }
+
+    /** Forwarded-for headers are ignored on purpose: a client can set them to any value. */
+    public static function clientIp(): string
+    {
+        return (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    }
+
+    /**
+     * Absolute URL of index.php. Uses APP_URL when configured so links in emails
+     * cannot be redirected to another site through a forged Host header.
+     */
+    public static function appUrl(): string
+    {
+        if (defined('APP_URL') && filter_var(APP_URL, FILTER_VALIDATE_URL)) {
+            return rtrim((string)APP_URL, '/') . '/index.php';
+        }
+        $scheme = self::isHttps() ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
+        return "{$scheme}://{$host}{$dir}/index.php";
     }
 
     public static function csrfToken(): string
@@ -68,6 +106,64 @@ class BaseController
             return 'hospital';
         }
         return 'guest';
+    }
+
+    /** Start a session for exactly one role, dropping any identity left from an earlier login. */
+    protected static function signIn(string $role, int $id, string $name = ''): void
+    {
+        self::signOut();
+        $_SESSION['user_role'] = $role;
+        $_SESSION[$role . '_id'] = $id;
+        if ($role === 'admin') {
+            $_SESSION['admin_username'] = $name;
+        } elseif ($role === 'hospital') {
+            $_SESSION['hospital_name'] = $name;
+        }
+    }
+
+    protected static function signOut(): void
+    {
+        self::ensureSession();
+        foreach (self::IDENTITY_KEYS as $key) {
+            unset($_SESSION[$key]);
+        }
+        unset($_SESSION['csrf_token']);
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+            session_regenerate_id(true);
+        }
+    }
+
+    /** Store a one-time message to show after a redirect. */
+    protected static function flash(string $type, string $message): void
+    {
+        self::ensureSession();
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+    }
+
+    /** @return array{type: string, message: string} */
+    protected static function takeFlash(): array
+    {
+        self::ensureSession();
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+        return is_array($flash)
+            ? ['type' => (string)$flash['type'], 'message' => (string)$flash['message']]
+            : ['type' => '', 'message' => ''];
+    }
+
+    protected static function redirect(string $url): never
+    {
+        header('Location: ' . $url);
+        exit;
+    }
+
+    /** Return to the shared login page with a message, keeping the chosen account type selected. */
+    protected static function redirectToLogin(string $message, string $role): never
+    {
+        self::ensureSession();
+        $_SESSION['auth_notice'] = $message;
+        $_SESSION['auth_role'] = $role;
+        self::redirect('index.php');
     }
 
     protected function render(string $viewPath, array $data = []): void

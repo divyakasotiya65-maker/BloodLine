@@ -9,6 +9,9 @@ class AdminController extends BaseController
     private BloodRequest $requestModel;
     private ContactMessage $contactModel;
     private Hospital $hospitalModel;
+    private PinSetupRequest $pinSetupModel;
+    private Payment $paymentModel;
+    private RateLimiter $limiter;
 
     public function __construct(mysqli $conn)
     {
@@ -17,6 +20,9 @@ class AdminController extends BaseController
         $this->requestModel = new BloodRequest($conn);
         $this->contactModel = new ContactMessage($conn);
         $this->hospitalModel = new Hospital($conn);
+        $this->pinSetupModel = new PinSetupRequest($conn);
+        $this->paymentModel = new Payment($conn);
+        $this->limiter = new RateLimiter($conn);
     }
 
     public function index(): void
@@ -33,37 +39,27 @@ class AdminController extends BaseController
                 $message = 'Security verification failed. Please reload and try again.';
                 $messageType = 'error';
                 if (($_POST['auth_entry'] ?? '') === '1') {
-                    $_SESSION['auth_notice'] = $message;
-                    header('Location: index.php');
-                    exit;
+                    self::redirectToLogin($message, 'admin');
                 }
             } elseif ($action === 'admin_login') {
-                $admin = $this->adminModel->authenticate($_POST['username'] ?? '', $_POST['password'] ?? '');
-                if ($admin) {
-                    session_regenerate_id(true);
-                    unset($_SESSION['donor_id']);
-                    $_SESSION['admin_id'] = (int)$admin['id'];
-                    $_SESSION['admin_username'] = $admin['username'];
-                    $_SESSION['user_role'] = 'admin';
-                    $message = 'Signed in to BloodLine Admin Dashboard.';
-                    $messageType = 'success';
-                } else {
-                    $message = 'Invalid admin username or password.';
-                    $messageType = 'error';
-                    if (($_POST['auth_entry'] ?? '') === '1') {
-                        $_SESSION['auth_notice'] = $message;
-                        header('Location: index.php');
-                        exit;
+                $username = (string)($_POST['username'] ?? '');
+                $message = (string)$this->limiter->guardLogin('admin', $username, self::clientIp());
+                if ($message === '') {
+                    $admin = $this->adminModel->authenticate($username, (string)($_POST['password'] ?? ''));
+                    if ($admin) {
+                        $this->limiter->loginSucceeded('admin', $username);
+                        self::signIn('admin', (int)$admin['id'], $admin['username']);
+                        self::redirect('index.php?page=admin');
                     }
+                    $message = 'Invalid admin username or password.';
+                }
+                $messageType = 'error';
+                if (($_POST['auth_entry'] ?? '') === '1') {
+                    self::redirectToLogin($message, 'admin');
                 }
             } elseif ($action === 'admin_logout') {
-                unset($_SESSION['admin_id'], $_SESSION['admin_username']);
-                if (($_SESSION['user_role'] ?? '') === 'admin') {
-                    unset($_SESSION['user_role']);
-                }
-                session_regenerate_id(true);
-                header('Location: index.php');
-                exit;
+                self::signOut();
+                self::redirect('index.php');
             } elseif (self::isAdminLoggedIn()) {
                 if ($action === 'update_donor') {
                     $id = (int)($_POST['donor_id'] ?? 0);
@@ -105,6 +101,28 @@ class AdminController extends BaseController
                         $message = 'Could not update the hospital verification status.';
                         $messageType = 'error';
                     }
+                } elseif ($action === 'approve_pin') {
+                    $res = $this->pinSetupModel->approve(
+                        (int)($_POST['pin_request_id'] ?? 0),
+                        (int)$_SESSION['admin_id'],
+                        self::appUrl() . '?page=reset-password'
+                    );
+                    $message = $res['message'];
+                    $messageType = $res['ok'] ? 'success' : 'error';
+                } elseif ($action === 'reject_pin') {
+                    $rejected = $this->pinSetupModel->reject((int)($_POST['pin_request_id'] ?? 0), (int)$_SESSION['admin_id']);
+                    $message = $rejected ? 'PIN request rejected.' : 'This PIN request was already handled.';
+                    $messageType = $rejected ? 'success' : 'error';
+                } elseif ($action === 'check_payment') {
+                    $payment = $this->paymentModel->findById((int)($_POST['payment_id'] ?? 0));
+                    if ($payment) {
+                        $payment = $this->paymentModel->refreshFromRazorpay($payment);
+                        $message = 'Payment ' . Payment::receiptNumber($payment) . " is currently \"{$payment['status']}\".";
+                        $messageType = $payment['status'] === 'Paid' ? 'success' : 'error';
+                    } else {
+                        $message = 'That payment could not be found.';
+                        $messageType = 'error';
+                    }
                 }
             } else {
                 $message = 'Administrator authentication is required for this action.';
@@ -123,7 +141,7 @@ class AdminController extends BaseController
         }
 
         $section = trim($_GET['section'] ?? 'overview');
-        if (!in_array($section, ['overview', 'donors', 'requests', 'activity', 'hospitals'], true)) {
+        if (!in_array($section, ['overview', 'donors', 'requests', 'activity', 'hospitals', 'pin-requests', 'payments'], true)) {
             $section = 'overview';
         }
 
@@ -132,6 +150,7 @@ class AdminController extends BaseController
         $filterState = trim($_GET['filter_state'] ?? '');
         $reqStatus = trim($_GET['req_status'] ?? '');
         $reqGroup = trim($_GET['req_group'] ?? '');
+        $payStatus = in_array($_GET['pay_status'] ?? '', Payment::STATUSES, true) ? $_GET['pay_status'] : '';
 
         $editDonor = isset($_GET['edit_donor']) ? $this->donorModel->findById((int)$_GET['edit_donor']) : null;
         if ($editDonor) {
@@ -171,6 +190,10 @@ class AdminController extends BaseController
             'donors'            => $this->donorModel->adminSearch($searchQ, $filterGroup, $filterState),
             'requests'          => $this->requestModel->getAll($reqStatus, $reqGroup),
             'hospitals'         => $section === 'hospitals' ? $this->hospitalModel->getAllForAdmin() : [],
+            'pinRequests'       => $this->pinSetupModel->getPending(),
+            'payStatus'         => $payStatus,
+            'payments'          => $section === 'payments' ? $this->paymentModel->getAll($payStatus) : [],
+            'paidTotals'        => $section === 'payments' ? $this->paymentModel->getPaidTotals() : ['test' => 0, 'live' => 0],
             'recentDonors'      => $this->donorModel->getRecentActivity(6),
             'contactMessages'   => $this->contactModel->getRecent(12),
         ]);

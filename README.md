@@ -1,0 +1,126 @@
+# BloodLine - Voluntary Blood Donor & Emergency Request Portal
+
+BloodLine is a PHP 8.2 and MySQL (mysqli) MVC application for donor registration and search, hospital blood requests, donor, hospital and admin dashboards, password recovery, and voluntary money contributions through Razorpay. It uses no Composer packages.
+
+Blood is never sold. Donor search, donor contacts, and blood requests are always free.
+
+## Project structure
+
+- `index.php` is the front controller. It loads the configuration, checks page access, and routes to a controller.
+- `app/Controllers/`, `app/Models/`, `app/Views/` hold the application layers.
+- `app/Views/auth.php` is the shared login and sign-up page for donors, hospitals, and administrators.
+- `app/Services/BrevoMailer.php` sends email. `app/Services/RazorpayClient.php` calls the Razorpay API.
+- `assets/` and `images/` hold styles, scripts, and photos.
+- `config/*.example.php` are templates. The real `config/*.php` files are never committed.
+- `bloodline_db.sql` and `app/*_migration.sql` create the database.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| Guest | Log in, sign up, view the verified hospital directory, contribute money |
+| Donor | Search donors with phone numbers, post blood requests, close their own requests, manage profile and donation history |
+| Hospital | After admin verification: create, view, and close its own requests, edit its profile |
+| Admin | Manage donors and requests, verify hospitals, approve PIN requests, review inquiries, view contributions |
+
+## Local setup (XAMPP)
+
+1. Put the project in `htdocs` and start Apache and MySQL.
+2. In phpMyAdmin, create a database named `bloodline_db` (collation `utf8mb4_unicode_ci`).
+3. Import the SQL files as described in [Database](#database).
+4. Create the configuration files as described in [Configuration](#configuration).
+5. Create an administrator as described in [First administrator](#first-administrator).
+6. Open the project folder in a browser, for example `http://localhost/BloodLine/`.
+
+InfinityFree databases only accept connections from InfinityFree. A `config/database.php` with InfinityFree credentials therefore does not work on your own computer: use local XAMPP credentials there and keep the InfinityFree version on the host.
+
+## Database
+
+Import in this order:
+
+1. `bloodline_db.sql`: base tables. Skip it if the site already has a database.
+2. `app/hospital_management_migration.sql`: hospitals and hospital-owned requests.
+3. `app/security_payments_migration.sql`: attempt limits, PIN approvals, payments, donor-owned requests, and any older table or column that is missing.
+
+The migrations only add tables, columns, and indexes. They do not change or delete existing rows, and running them twice is safe. Export a backup before changing a live database anyway.
+
+The PHP code never creates or changes tables. Run the migrations before uploading new code, or pages that need the new tables show an error.
+
+Requests created before the third migration have no recorded owner, so only an administrator can close them.
+
+## Configuration
+
+Copy each template, remove `.example` from the name, and fill in the values:
+
+| File | Purpose | Required |
+| --- | --- | --- |
+| `config/database.php` | Database host, user, password, name | Yes |
+| `config/brevo.php` | Brevo API key and verified sender for email codes | Yes; email stays off until a real key is entered |
+| `config/app.php` | `APP_URL` (used in emailed links) and `APP_DEBUG` | Recommended |
+| `config/razorpay.php` | Razorpay mode and keys | Only for contributions |
+
+These files are listed in `.gitignore` and are skipped by the deployment workflow. If a key is ever committed, shared, or included in a ZIP, replace it at the provider.
+
+### First administrator
+
+There is no public admin sign-up. Generate a password hash on your computer:
+
+```
+C:\xampp\php\php.exe -r "echo password_hash('your-long-password', PASSWORD_DEFAULT);"
+```
+
+Then run this in phpMyAdmin with the generated hash:
+
+```sql
+INSERT INTO admins (username, password_hash) VALUES ('admin', 'PASTE_THE_HASH_HERE');
+```
+
+## Security behaviour
+
+- **Login limits:** 5 attempts per account and 50 per IP address in 15 minutes. A successful login resets the account's count.
+- **Email codes:** valid for 15 minutes, 5 wrong attempts per donor in 15 minutes, at most 5 emails per donor per hour.
+- **Donors without a PIN:** use "Set up your PIN". If an email is saved, the code goes there. If not, the request appears under Admin > PIN Approvals. Call the registered number before approving.
+- **Closing requests:** only the donor or hospital that created a request, or an administrator.
+- **Donor phone numbers:** read from the database only for signed-in users.
+- **Errors:** visitors see a plain message. Details go to the PHP error log, or to the screen when `APP_DEBUG` is `true`.
+
+## Razorpay contributions
+
+### Test mode
+
+1. In the Razorpay Dashboard, switch to Test Mode and create API keys.
+2. Copy `config/razorpay.example.php` to `config/razorpay.php` and enter the `rzp_test_` key and its secret. Leave `RAZORPAY_MODE` as `test`.
+3. Open **Support BloodLine** and pay with one of the test cards or test UPI IDs from the Razorpay documentation.
+4. Check the success page, the receipt, a failed payment, and Admin > Contributions.
+
+### How a payment is confirmed
+
+1. The server validates the amount (₹10 to ₹50,000, whole rupees), stores the payment, and creates the Razorpay order.
+2. Razorpay Checkout collects the payment. Card and UPI details never reach BloodLine.
+3. The server verifies the payment signature with the Key Secret.
+4. The server asks the Razorpay API about the order. The payment becomes `Paid` only if the order, amount, and currency match and the payment is captured.
+
+InfinityFree's browser check blocks requests from other servers, so Razorpay webhooks cannot reach the site. Step 4 replaces them. If someone pays and closes the browser too early, use **Check Status** in Admin > Contributions.
+
+### Going live
+
+Finish every test first. Then replace the keys with `rzp_live_` keys and set `RAZORPAY_MODE` to `live`. Keys that do not match the mode are refused. Refunds are made in the Razorpay Dashboard.
+
+## Deployment to InfinityFree
+
+1. Back up the live database in phpMyAdmin (Export).
+2. Run the two migrations in phpMyAdmin (see [Database](#database)).
+3. In the InfinityFree file manager, create or update the files in `config/`. Set `APP_URL` to the site address and `APP_DEBUG` to `false`.
+4. Push to `mvc-project`. This only runs the PHP checks in `.github/workflows/deploy-infinityfree.yml`; it uploads nothing. To upload, open GitHub > Actions > Deploy BloodLine to InfinityFree (FTP) > Run workflow, choose the `mvc-project` branch, untick the connection test, and type `DEPLOY`.
+5. If the host already has its own `.htaccess` in the target folder, compare it with the one in this repository before deploying, because the upload replaces it.
+
+The workflow needs these GitHub Actions secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_PORT`, and `FTP_TARGET_DIR` (must begin and end with `/`). It does not upload configuration, SQL files, archives, or the older nested `bloodline/` folder.
+
+## Checks after deployment
+
+1. The login page, images, and styles load. `https://your-site/README.md` returns 403 or 404.
+2. Donor, hospital, and admin logins open the right pages, and logout returns to the login page.
+3. A new hospital cannot sign in until an administrator verifies it. It then appears in the directory and can create and close requests.
+4. A donor can close only their own request.
+5. "Forgot Password?" sends an email whose link points to your site.
+6. A Razorpay test payment reaches the success page and appears in Admin > Contributions.

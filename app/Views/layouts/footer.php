@@ -24,18 +24,20 @@
             <?php endif; ?>
             <a href="index.php?page=search">Search Blood Donors</a>
             <a href="index.php?page=requests">Urgent Blood Requests</a>
+            <a href="index.php?page=hospitals">Verified Hospitals</a>
         </div>
         <div>
             <h3>Information &amp; Account</h3>
             <a href="index.php?page=portal">Donor Login &amp; Updates</a>
             <a href="index.php?page=about">About BloodLine</a>
             <a href="index.php?page=contact">Contact &amp; Helpline</a>
+            <a href="index.php?page=support">Support BloodLine</a>
             <a href="index.php?page=admin">Admin Portal</a>
         </div>
         <div>
             <h3>Helpline &amp; Support</h3>
             <p>Email: support@bloodline.in</p>
-            <p>National Blood Helpline: 104 / 1910</p>
+            <p>Blood Helpline: 104 / 1910</p>
             <p>Service Region: India</p>
         </div>
     </div>

@@ -51,10 +51,10 @@ require __DIR__ . '/../layouts/header.php';
     <div class="contact-grid">
         <aside class="card">
             <h2>Helpline &amp; Support Desk</h2>
-            <p class="card-sub">For immediate blood emergencies, please also check our Urgent Requests board or call the national blood helpline.</p>
+            <p class="card-sub">For immediate blood emergencies, please also check our Urgent Requests board or call the blood helpline.</p>
 
             <div class="info-item">
-                <strong>National Blood Helpline</strong>
+                <strong>Blood Helpline</strong>
                 <span>104 / 1910</span>
                 <small>24&times;7 emergency blood bank assistance across India</small>
             </div>

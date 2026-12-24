@@ -456,7 +456,7 @@ require __DIR__ . '/../layouts/header.php';
             <div class="hero-photo-frame">
                 <img src="images/hero-donor.jpg" alt="Voluntary blood donor and nurse inside a blood donation clinic">
                 <div class="hero-photo-caption">
-                    <span><strong>Safe Voluntary Donation</strong> &middot; Certified Screening</span>
+                    <span><strong>Safe Voluntary Donation</strong></span>
                     <span>Helpline: <strong>104 / 1910</strong></span>
                 </div>
             </div>
@@ -599,7 +599,7 @@ require __DIR__ . '/../layouts/header.php';
             </article>
             <article class="aware-card">
                 <h3>Direct Emergency Support</h3>
-                <p>Families and hospital attendants can post urgent blood requirements or search verified registered donors by blood group, state, and city.</p>
+                <p>Families and hospital attendants can post urgent blood requirements or search registered donors by blood group, state, and city.</p>
             </article>
         </div>
     </div>

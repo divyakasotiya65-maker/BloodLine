@@ -42,7 +42,7 @@ require __DIR__ . '/../layouts/header.php';
     <?php endif; ?>
 
     <section class="card">
-        <h2>Reset via Verified Email</h2>
+        <h2>Reset via Email</h2>
         <p class="card-sub">We will send a 6-digit reset code and a one-click reset link to the email address saved on your donor profile (valid for 15 minutes).</p>
 
         <?php if ($sentIdentifier !== ''): ?>

@@ -76,30 +76,8 @@ require __DIR__ . '/../layouts/header.php';
 
         <section class="card" style="background:#f8fafc;">
             <h2>Registered Earlier Without a PIN?</h2>
-            <p class="card-sub">If you registered before PIN login was added, verify your mobile number and blood group once to create your PIN.</p>
-
-            <form method="POST" action="index.php?page=portal">
-                <?php echo BaseController::csrfField(); ?>
-                <input type="hidden" name="action" value="setup_pin">
-                <div class="field">
-                    <label for="setup_phone">Registered Mobile Number *</label>
-                    <input id="setup_phone" name="setup_phone" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required>
-                </div>
-                <div class="field">
-                    <label for="setup_blood_group">Registered Blood Group *</label>
-                    <select id="setup_blood_group" name="setup_blood_group" required>
-                        <option value="">Select blood group</option>
-                        <?php foreach ($allowedGroups as $bg): ?>
-                            <option value="<?php echo BaseController::e($bg); ?>"><?php echo BaseController::e($bg); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="setup_password">Create New PIN / Password *</label>
-                    <input id="setup_password" name="setup_password" type="password" minlength="4" placeholder="Minimum 4 characters" required>
-                </div>
-                <button type="submit" class="btn btn-white" style="width:100%;padding:11px 18px;">Activate PIN &amp; Sign In</button>
-            </form>
+            <p class="card-sub">If you registered before PIN login was added, confirm your account by email or through an administrator to create your PIN.</p>
+            <a href="index.php?page=setup-pin" class="btn btn-white" style="width:100%;padding:11px 18px;">Set Up Your PIN</a>
         </section>
     </div>
 </main>

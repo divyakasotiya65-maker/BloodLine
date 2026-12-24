@@ -21,6 +21,7 @@ $extraCss = <<<'CSS'
 }
 .req-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
 .req-head h3 { font-size: 16.5px; color: #142335; margin: 0; }
+.own-tag { font-size: 11.5px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .urg-pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
 .meta { font-size: 13.5px; color: #526075; margin-top: 6px; line-height: 1.65; }
 .req-notes { margin-top: 10px; padding: 8px 11px; border-radius: 7px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 13.5px; color: #334155; }
@@ -50,7 +51,7 @@ require __DIR__ . '/../layouts/header.php';
         <div>
             <span class="portal-banner-eyebrow">Hospital &amp; Emergency Blood Coordination</span>
             <h1>Urgent Blood Requests</h1>
-            <p>Submit a verified hospital blood requirement with required date and contact details, or respond directly to an open emergency request.</p>
+            <p>Submit a hospital blood requirement with required date and contact details, or respond directly to an open emergency request.</p>
         </div>
         <div class="portal-banner-photo">
             <img src="images/page-requests.jpg" alt="Doctor and nurse reviewing urgent hospital blood transfusion requests">
@@ -102,7 +103,7 @@ require __DIR__ . '/../layouts/header.php';
                             <div class="blood-badge"><?php echo BaseController::e($req['blood_group']); ?></div>
                             <div style="flex:1;min-width:0;">
                                 <div class="req-head">
-                                    <h3>Patient: <?php echo BaseController::e(BloodRequest::maskPatientName($req['patient_name'])); ?> &middot; <?php echo (int)$req['units_needed']; ?> Unit(s)</h3>
+                                    <h3>Patient: <?php echo BaseController::e(BloodRequest::maskPatientName($req['patient_name'])); ?> &middot; <?php echo (int)$req['units_needed']; ?> Unit(s)<?php echo $req['is_own'] ? ' <span class="own-tag">Your request</span>' : ''; ?></h3>
                                     <span class="urg-pill" style="background:<?php echo $urgBg; ?>;color:<?php echo $urgColor; ?>;">
                                         <?php echo BaseController::e($req['urgency']); ?>
                                     </span>
@@ -134,19 +135,21 @@ require __DIR__ . '/../layouts/header.php';
                                 </a>
                             </div>
 
+                            <?php if ($req['can_close']): ?>
                             <form method="POST" action="index.php?page=requests" onsubmit="return confirm('Mark this blood request as fulfilled?');">
                                 <?php echo BaseController::csrfField(); ?>
                                 <input type="hidden" name="action" value="mark_fulfilled">
                                 <input type="hidden" name="request_id" value="<?php echo (int)$req['id']; ?>">
                                 <button type="submit" class="fulfill-btn">Mark Fulfilled</button>
                             </form>
+                            <?php endif; ?>
                         </div>
                     </article>
                 <?php endforeach; ?>
             <?php else: ?>
                 <div class="empty-box">
                     <h3 style="margin-bottom:6px;color:#142335;">No active blood requests<?php echo $filterGroup !== '' ? ' for ' . BaseController::e($filterGroup) : ''; ?></h3>
-                    <p>Use the form on the right to submit a genuine hospital blood requirement.</p>
+                    <p>Use the form on this page to submit a genuine hospital blood requirement.</p>
                 </div>
             <?php endif; ?>
         </section>
@@ -161,7 +164,7 @@ require __DIR__ . '/../layouts/header.php';
 
                 <div class="field">
                     <label for="patient_name">Patient Name / Case Ref *</label>
-                    <input id="patient_name" name="patient_name" value="<?php echo BaseController::e($old['patient_name']); ?>" placeholder="e.g. Rameshbhai Patel" required>
+                    <input id="patient_name" name="patient_name" minlength="2" maxlength="100" value="<?php echo BaseController::e($old['patient_name']); ?>" placeholder="e.g. Rameshbhai Patel" required>
                 </div>
 
                 <div class="two">
@@ -182,17 +185,17 @@ require __DIR__ . '/../layouts/header.php';
 
                 <div class="field">
                     <label for="hospital_name">Hospital / Blood Bank Name *</label>
-                    <input id="hospital_name" name="hospital_name" value="<?php echo BaseController::e($old['hospital_name']); ?>" placeholder="e.g. Sir T General Hospital" required>
+                    <input id="hospital_name" name="hospital_name" maxlength="150" value="<?php echo BaseController::e($old['hospital_name']); ?>" placeholder="e.g. Sir T General Hospital" required>
                 </div>
 
                 <div class="two">
                     <div class="field">
                         <label for="req_city">City *</label>
-                        <input id="req_city" name="city" value="<?php echo BaseController::e($old['city']); ?>" placeholder="e.g. Bhavnagar" required>
+                        <input id="req_city" name="city" maxlength="80" value="<?php echo BaseController::e($old['city']); ?>" placeholder="e.g. Bhavnagar" required>
                     </div>
                     <div class="field">
                         <label for="req_state">State *</label>
-                        <input id="req_state" name="state" list="req-states" value="<?php echo BaseController::e($old['state']); ?>" placeholder="e.g. Gujarat" required>
+                        <input id="req_state" name="state" maxlength="80" list="req-states" value="<?php echo BaseController::e($old['state']); ?>" placeholder="e.g. Gujarat" required>
                         <datalist id="req-states">
                             <?php foreach ($states as $st): ?>
                                 <option value="<?php echo BaseController::e($st); ?>"></option>
@@ -204,11 +207,11 @@ require __DIR__ . '/../layouts/header.php';
                 <div class="two">
                     <div class="field">
                         <label for="contact_name">Attendant Name *</label>
-                        <input id="contact_name" name="contact_name" value="<?php echo BaseController::e($old['contact_name']); ?>" placeholder="Contact person" required>
+                        <input id="contact_name" name="contact_name" maxlength="100" value="<?php echo BaseController::e($old['contact_name']); ?>" placeholder="Contact person" required>
                     </div>
                     <div class="field">
                         <label for="contact_phone">Contact Number *</label>
-                        <input id="contact_phone" name="contact_phone" type="tel" pattern="[0-9]{10}" maxlength="10" value="<?php echo BaseController::e($old['contact_phone']); ?>" placeholder="10-digit mobile" required>
+                        <input id="contact_phone" name="contact_phone" type="tel" inputmode="numeric" title="Enter a 10-digit mobile number" pattern="[0-9]{10}" maxlength="10" value="<?php echo BaseController::e($old['contact_phone']); ?>" placeholder="10-digit mobile" required>
                     </div>
                 </div>
 
@@ -229,7 +232,7 @@ require __DIR__ . '/../layouts/header.php';
 
                 <div class="field">
                     <label for="notes">Ward / Notes (optional)</label>
-                    <textarea id="notes" name="notes" rows="2" placeholder="e.g. ICU Ward 2, Whole blood or platelets"><?php echo BaseController::e($old['notes']); ?></textarea>
+                    <textarea id="notes" name="notes" rows="2" maxlength="2000" placeholder="e.g. ICU Ward 2, Whole blood or platelets"><?php echo BaseController::e($old['notes']); ?></textarea>
                 </div>
 
                 <button type="submit" class="btn btn-red" style="width:100%;padding:11px 18px;">Submit Blood Request</button>

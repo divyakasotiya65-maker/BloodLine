@@ -26,7 +26,8 @@ class Admin
         $res->free();
         $stmt->close();
 
-        if ($row && password_verify($password, $row['password_hash'])) {
+        // The column collation ignores accents, so require the exact spelling (upper/lower case is fine).
+        if ($row && strcasecmp($row['username'], $username) === 0 && password_verify($password, $row['password_hash'])) {
             return [
                 'id' => (int)$row['id'],
                 'username' => $row['username'],

@@ -371,7 +371,8 @@ img {
     border-right: 1px solid var(--bl-border);
     box-shadow: 10px 0 32px rgba(15, 23, 42, 0.16);
     transform: translateX(-100%);
-    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    visibility: hidden;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s;
     z-index: 95;
     display: flex;
     flex-direction: column;
@@ -384,6 +385,7 @@ body.drawer-open .bl-drawer-backdrop {
 }
 
 body.drawer-open .bl-drawer {
+    visibility: visible;
     transform: translateX(0);
 }
 
@@ -499,6 +501,38 @@ body.drawer-open .bl-drawer {
     padding: 15px 18px 18px;
     border-top: 1px solid var(--bl-border);
     background: #f8fafc;
+}
+
+.bl-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.bl-profile-avatar {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bl-red);
+    color: #ffffff;
+    font-weight: 800;
+}
+
+.bl-profile-info {
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--bl-muted);
+}
+
+.bl-profile-info strong {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 13.5px;
+    color: var(--bl-navy);
 }
 
 .bl-drawer-helpline {
@@ -740,5 +774,35 @@ body.drawer-open .bl-drawer {
     }
     .footer-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Small phones: keep the logo, Login, and Sign Up on one line */
+@media (max-width: 480px) {
+    .site-nav-row,
+    .header-left,
+    .brand {
+        gap: 8px;
+    }
+    .site-header .logo-drop {
+        width: 30px;
+        height: 35px;
+    }
+    .site-header .tagline {
+        display: none;
+    }
+    .nav-actions {
+        gap: 6px;
+    }
+    .nav-actions .btn {
+        padding: 7px 9px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 350px) {
+    /* Login stays available in the menu. */
+    .nav-actions .nav-login-link {
+        display: none;
     }
 }

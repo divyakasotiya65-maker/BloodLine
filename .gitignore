@@ -2,6 +2,8 @@
 database.php
 config/database.php
 config/brevo.php
+config/razorpay.php
+config/app.php
 config_brevo.php
 .env
 .env.*
@@ -18,3 +20,17 @@ uploads/
 *.log
 .DS_Store
 Thumbs.db
+
+# FTP credentials (never commit to GitHub)
+.vscode/ftp-sync.json
+
+# Preserve the older nested project snapshot locally; the repository root is canonical
+/bloodline/
+
+# Ignore the empty deployment-workflow stub restored from the stash
+/.github/workflows/deploy.yml
+
+# Keep the schema and migrations versionable (structure only, no data); SQL dumps remain ignored
+!/bloodline_db.sql
+!/app/hospital_management_migration.sql
+!/app/security_payments_migration.sql

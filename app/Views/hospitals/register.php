@@ -41,7 +41,7 @@ require __DIR__ . '/../layouts/header.php';
                 </div>
                 <div class="hospital-field">
                     <label for="phone">Mobile Phone *</label>
-                    <input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" value="<?php echo BaseController::e($old['phone']); ?>" placeholder="10-digit mobile number" autocomplete="tel" required>
+                    <input id="phone" name="phone" type="tel" inputmode="numeric" title="Enter a 10-digit mobile number" pattern="[0-9]{10}" maxlength="10" value="<?php echo BaseController::e($old['phone']); ?>" placeholder="10-digit mobile number" autocomplete="tel" required>
                 </div>
                 <div class="hospital-field full">
                     <label for="address">Address *</label>
@@ -49,11 +49,16 @@ require __DIR__ . '/../layouts/header.php';
                 </div>
                 <div class="hospital-field">
                     <label for="city">City *</label>
-                    <input id="city" name="city" maxlength="100" value="<?php echo BaseController::e($old['city']); ?>" autocomplete="address-level2" required>
+                    <input id="city" name="city" maxlength="80" value="<?php echo BaseController::e($old['city']); ?>" autocomplete="address-level2" required>
                 </div>
                 <div class="hospital-field">
                     <label for="state">State *</label>
-                    <input id="state" name="state" maxlength="100" value="<?php echo BaseController::e($old['state']); ?>" autocomplete="address-level1" required>
+                    <input id="state" name="state" list="state-list" maxlength="80" value="<?php echo BaseController::e($old['state']); ?>" autocomplete="address-level1" required>
+                    <datalist id="state-list">
+                        <?php foreach ($states as $st): ?>
+                            <option value="<?php echo BaseController::e($st); ?>"></option>
+                        <?php endforeach; ?>
+                    </datalist>
                 </div>
                 <div class="hospital-field full">
                     <label for="password">Password *</label>

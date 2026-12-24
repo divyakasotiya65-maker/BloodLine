@@ -46,6 +46,7 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
         }
         .auth-brand-mark svg { transform: rotate(45deg); }
         .auth-brand-name {
+            display: block;
             color: #142335;
             font-size: 25px;
             font-weight: 800;
@@ -54,6 +55,7 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
         }
         .auth-brand-name span { color: #c8102e; }
         .auth-tagline {
+            display: block;
             margin-top: 3px;
             color: #64748b;
             font-size: 12px;
@@ -244,7 +246,8 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
         }
         .auth-form-meta {
             display: flex;
-            justify-content: flex-end;
+            justify-content: space-between;
+            gap: 12px;
             margin: -4px 0 16px;
             font-size: 12px;
         }
@@ -326,6 +329,9 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
             font-size: 11px;
             text-align: center;
         }
+        .auth-footer-links { display: flex; justify-content: center; gap: 18px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; }
+        .auth-footer-links a { color: #526075; }
+        .auth-footer-links a:hover { color: #c8102e; text-decoration: underline; }
         [hidden] { display: none !important; }
         @keyframes authCardIn {
             from { opacity: 0; transform: translateY(8px); }
@@ -405,12 +411,12 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
                 <div id="login-panel" role="tabpanel" aria-labelledby="login-tab">
                     <span class="auth-role-label">Choose your account type</span>
                     <div class="auth-role-options" role="group" aria-label="Login account type">
-                        <button class="auth-role" type="button" data-login-role="donor" aria-pressed="true">Donor</button>
-                        <button class="auth-role" type="button" data-login-role="hospital" aria-pressed="false">Hospital</button>
-                        <button class="auth-role" type="button" data-login-role="admin" aria-pressed="false">Admin</button>
+                        <button class="auth-role" type="button" data-login-role="donor" aria-pressed="<?php echo $authRole === 'donor' ? 'true' : 'false'; ?>">Donor</button>
+                        <button class="auth-role" type="button" data-login-role="hospital" aria-pressed="<?php echo $authRole === 'hospital' ? 'true' : 'false'; ?>">Hospital</button>
+                        <button class="auth-role" type="button" data-login-role="admin" aria-pressed="<?php echo $authRole === 'admin' ? 'true' : 'false'; ?>">Admin</button>
                     </div>
 
-                    <form class="auth-form" data-login-form="donor" method="POST" action="index.php?page=portal">
+                    <form class="auth-form" data-login-form="donor" method="POST" action="index.php?page=portal"<?php echo $authRole === 'donor' ? '' : ' hidden'; ?>>
                         <?php echo $csrfField; ?>
                         <input type="hidden" name="action" value="login">
                         <input type="hidden" name="auth_entry" value="1">
@@ -422,11 +428,11 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
                             <label for="donor-password">Password</label>
                             <input id="donor-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
                         </div>
-                        <div class="auth-form-meta"><a href="index.php?page=forgot-password">Forgot Password?</a></div>
+                        <div class="auth-form-meta"><a href="index.php?page=setup-pin">Set up your PIN</a><a href="index.php?page=forgot-password">Forgot Password?</a></div>
                         <button class="auth-submit" type="submit">Login to BloodLine</button>
                     </form>
 
-                    <form class="auth-form" data-login-form="hospital" method="POST" action="index.php?page=hospital-login" hidden>
+                    <form class="auth-form" data-login-form="hospital" method="POST" action="index.php?page=hospital-login"<?php echo $authRole === 'hospital' ? '' : ' hidden'; ?>>
                         <?php echo $csrfField; ?>
                         <input type="hidden" name="action" value="hospital_login">
                         <input type="hidden" name="auth_entry" value="1">
@@ -441,7 +447,7 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
                         <button class="auth-submit" type="submit">Login to BloodLine</button>
                     </form>
 
-                    <form class="auth-form" data-login-form="admin" method="POST" action="index.php?page=admin" hidden>
+                    <form class="auth-form" data-login-form="admin" method="POST" action="index.php?page=admin"<?php echo $authRole === 'admin' ? '' : ' hidden'; ?>>
                         <?php echo $csrfField; ?>
                         <input type="hidden" name="action" value="admin_login">
                         <input type="hidden" name="auth_entry" value="1">
@@ -480,7 +486,13 @@ $passwordToggleVersion = @filemtime(__DIR__ . '/../../assets/js/password-toggle.
         </section>
     </main>
 
-    <footer class="auth-footer">BloodLine &middot; Every Drop Connects a Life</footer>
+    <footer class="auth-footer">
+        <nav class="auth-footer-links" aria-label="Public pages">
+            <a href="index.php?page=hospitals">Verified Hospitals</a>
+            <a href="index.php?page=support">Support BloodLine</a>
+        </nav>
+        BloodLine &middot; Every Drop Connects a Life
+    </footer>
 
     <script>
         (function () {

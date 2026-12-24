@@ -6,6 +6,23 @@ class BrevoMailer
 {
     private const API_URL = 'https://api.brevo.com/v3/smtp/email';
 
+    public static function isConfigured(): bool
+    {
+        return defined('BREVO_API_KEY')
+            && trim((string)BREVO_API_KEY) !== ''
+            && strpos((string)BREVO_API_KEY, 'YOUR_') !== 0
+            && defined('BREVO_SENDER_EMAIL')
+            && filter_var(BREVO_SENDER_EMAIL, FILTER_VALIDATE_EMAIL) !== false
+            && function_exists('curl_init');
+    }
+
+    /** Log the technical reason and return a message that is safe to show. */
+    private static function fail(string $reason): array
+    {
+        error_log('BrevoMailer: ' . $reason);
+        return ['ok' => false, 'message' => 'The email could not be sent. Please try again later.'];
+    }
+
     /**
      * Send a donor password/PIN reset email containing both an OTP code and a reset link.
      *
@@ -98,14 +115,8 @@ HTML;
         string $htmlContent,
         string $textContent = ''
     ): array {
-        if (!defined('BREVO_API_KEY') || trim((string)BREVO_API_KEY) === '' || strpos((string)BREVO_API_KEY, 'YOUR_') === 0) {
-            return ['ok' => false, 'message' => 'Brevo API key is not configured in config/brevo.php.'];
-        }
-        if (!defined('BREVO_SENDER_EMAIL') || !filter_var(BREVO_SENDER_EMAIL, FILTER_VALIDATE_EMAIL)) {
-            return ['ok' => false, 'message' => 'Brevo sender email is not configured properly.'];
-        }
-        if (!function_exists('curl_init')) {
-            return ['ok' => false, 'message' => 'PHP cURL extension is required to send emails via Brevo.'];
+        if (!self::isConfigured()) {
+            return self::fail('API key, sender email, or the cURL extension is missing.');
         }
 
         $payload = [
@@ -147,7 +158,7 @@ HTML;
         curl_close($ch);
 
         if ($responseBody === false) {
-            return ['ok' => false, 'message' => 'Could not connect to Brevo API: ' . $curlError];
+            return self::fail('connection failed: ' . $curlError);
         }
 
         if ($httpCode >= 200 && $httpCode < 300) {
@@ -159,6 +170,6 @@ HTML;
             ? (string)$decoded['message']
             : "Brevo API returned HTTP {$httpCode}.";
 
-        return ['ok' => false, 'message' => 'Failed to send email via Brevo: ' . $apiError];
+        return self::fail($apiError);
     }
 }

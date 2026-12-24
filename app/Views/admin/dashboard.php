@@ -45,6 +45,7 @@ $extraCss = <<<'CSS'
     color: #ffffff;
 }
 .admin-main { min-width: 0; }
+.charts-grid > * { min-width: 0; }
 .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
 .stat-card {
     background: #ffffff;
@@ -139,6 +140,12 @@ $fulfilledPct = 100 - $openPct;
                 </a>
                 <a class="<?php echo $activeSection === 'hospitals' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=hospitals">
                     Hospital Verification
+                </a>
+                <a class="<?php echo $activeSection === 'pin-requests' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=pin-requests">
+                    PIN Approvals<?php echo $pinRequests ? ' (' . count($pinRequests) . ')' : ''; ?>
+                </a>
+                <a class="<?php echo $activeSection === 'payments' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=payments">
+                    Contributions
                 </a>
                 <a class="<?php echo $activeSection === 'activity' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=activity">
                     Activity &amp; Inquiries
@@ -331,7 +338,7 @@ $fulfilledPct = 100 - $openPct;
                                             <td>
                                                 <div class="act-row">
                                                     <a class="mini-btn" href="index.php?page=admin&amp;section=donors&amp;edit_donor=<?php echo (int)$d['id']; ?>">Edit</a>
-                                                    <form method="POST" action="index.php?page=admin&amp;section=donors" onsubmit="return confirm('Delete donor <?php echo BaseController::e($d['name']); ?>?');">
+                                                    <form method="POST" action="index.php?page=admin&amp;section=donors" onsubmit="return confirm('Delete donor #<?php echo (int)$d['id']; ?>? This cannot be undone.');">
                                                         <?php echo BaseController::csrfField(); ?>
                                                         <input type="hidden" name="action" value="delete_donor">
                                                         <input type="hidden" name="donor_id" value="<?php echo (int)$d['id']; ?>">
@@ -493,6 +500,137 @@ $fulfilledPct = 100 - $openPct;
                                     <tr>
                                         <td colspan="6" style="text-align:center;color:#64748b;padding:20px;">No hospital registrations yet.</td>
                                     </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <?php if ($activeSection === 'pin-requests'): ?>
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2>PIN Approvals</h2>
+                        <span style="font-size:12.5px;color:#64748b;"><?php echo count($pinRequests); ?> waiting</span>
+                    </div>
+                    <p style="font-size:13px;color:#526075;margin-bottom:16px;">
+                        These donors have no PIN and no saved email. <strong>Call the registered mobile number shown here and confirm the donor made this request before approving.</strong>
+                        Approving saves the email on the donor's record and sends a one-time code to it.
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Donor</th>
+                                    <th>Registered Mobile</th>
+                                    <th>Email Given</th>
+                                    <th>Requested</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($pinRequests as $pinRequest): ?>
+                                    <tr>
+                                        <td>
+                                            <strong>#<?php echo (int)$pinRequest['donor_id']; ?> <?php echo BaseController::e($pinRequest['name']); ?></strong>
+                                            <span class="group-tag"><?php echo BaseController::e($pinRequest['blood_group']); ?></span><br>
+                                            <small style="color:#64748b;"><?php echo BaseController::e($pinRequest['city']); ?>, <?php echo BaseController::e($pinRequest['state']); ?></small>
+                                        </td>
+                                        <td><a href="tel:<?php echo BaseController::e($pinRequest['phone']); ?>"><?php echo BaseController::e($pinRequest['phone']); ?></a></td>
+                                        <td><?php echo BaseController::e($pinRequest['contact_email']); ?></td>
+                                        <td><?php echo BaseController::e(date('d M Y, h:i A', strtotime($pinRequest['created_at']))); ?></td>
+                                        <td>
+                                            <form method="POST" action="index.php?page=admin&amp;section=pin-requests" class="act-row">
+                                                <?php echo BaseController::csrfField(); ?>
+                                                <input type="hidden" name="pin_request_id" value="<?php echo (int)$pinRequest['id']; ?>">
+                                                <button type="submit" name="action" value="approve_pin" class="mini-btn" onclick="return confirm('Have you confirmed this request by calling the registered number?');">Approve &amp; Send Code</button>
+                                                <button type="submit" name="action" value="reject_pin" class="mini-btn mini-del">Reject</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (!$pinRequests): ?>
+                                    <tr><td colspan="5" style="text-align:center;color:#64748b;padding:20px;">No PIN requests are waiting.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <?php if ($activeSection === 'payments'): ?>
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2>Contributions</h2>
+                        <form method="GET" action="index.php" class="filter-bar">
+                            <input type="hidden" name="page" value="admin">
+                            <input type="hidden" name="section" value="payments">
+                            <select name="pay_status" aria-label="Payment status">
+                                <option value="">All Status</option>
+                                <?php foreach (Payment::STATUSES as $status): ?>
+                                    <option value="<?php echo BaseController::e($status); ?>" <?php echo $payStatus === $status ? 'selected' : ''; ?>><?php echo BaseController::e($status); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="mini-btn" style="padding:8px 14px;">Filter</button>
+                        </form>
+                    </div>
+                    <p style="font-size:13px;color:#526075;margin-bottom:16px;">
+                        Confirmed: <strong><?php echo BaseController::e(Payment::formatAmount($paidTotals['live'])); ?></strong> live,
+                        <strong><?php echo BaseController::e(Payment::formatAmount($paidTotals['test'])); ?></strong> in test mode (not real money).
+                        Shows the latest 500 entries. Refunds are made and tracked in the Razorpay Dashboard.
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Receipt</th>
+                                    <th>From</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Razorpay IDs</th>
+                                    <th>Started</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($payments as $payment): ?>
+                                    <tr>
+                                        <td><?php echo BaseController::e(Payment::receiptNumber($payment)); ?></td>
+                                        <td>
+                                            <strong><?php echo BaseController::e($payment['payer_name']); ?></strong><br>
+                                            <small style="color:#64748b;"><?php echo BaseController::e($payment['payer_email']); ?></small>
+                                        </td>
+                                        <td>
+                                            <strong><?php echo BaseController::e(Payment::formatAmount((int)$payment['amount_paise'])); ?></strong>
+                                            <?php if ($payment['mode'] === 'test'): ?><br><small style="color:#b45309;">Test</small><?php endif; ?>
+                                        </td>
+                                        <td style="white-space:normal;min-width:170px;">
+                                            <strong><?php echo BaseController::e($payment['status']); ?></strong>
+                                            <?php if (!empty($payment['failure_reason'])): ?>
+                                                <br><small style="color:#64748b;"><?php echo BaseController::e($payment['failure_reason']); ?></small>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <small><?php echo BaseController::e($payment['razorpay_order_id'] ?? 'No order'); ?></small><br>
+                                            <small style="color:#64748b;"><?php echo BaseController::e($payment['razorpay_payment_id'] ?? ''); ?></small>
+                                        </td>
+                                        <td><?php echo BaseController::e(date('d M Y, h:i A', strtotime($payment['created_at']))); ?></td>
+                                        <td>
+                                            <?php if ($payment['status'] === 'Paid'): ?>
+                                                <a class="mini-btn" href="index.php?page=payment-receipt&amp;ref=<?php echo BaseController::e($payment['public_token']); ?>">Receipt</a>
+                                            <?php elseif (!empty($payment['razorpay_order_id'])): ?>
+                                                <form method="POST" action="index.php?page=admin&amp;section=payments">
+                                                    <?php echo BaseController::csrfField(); ?>
+                                                    <input type="hidden" name="action" value="check_payment">
+                                                    <input type="hidden" name="payment_id" value="<?php echo (int)$payment['id']; ?>">
+                                                    <button type="submit" class="mini-btn">Check Status</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (!$payments): ?>
+                                    <tr><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">No contributions found.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>

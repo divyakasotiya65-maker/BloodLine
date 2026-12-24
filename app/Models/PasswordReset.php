@@ -4,43 +4,66 @@
  */
 class PasswordReset
 {
+    private const OTP_MAX_ATTEMPTS = 5;
+    private const OTP_WINDOW = 900;
+    private const MAX_EMAILS_PER_HOUR = 5;
+
     private mysqli $conn;
+    private RateLimiter $limiter;
 
     public function __construct(mysqli $conn)
     {
         $this->conn = $conn;
+        $this->limiter = new RateLimiter($conn);
     }
 
     /**
-     * Request a password reset email via Brevo for a donor identified by phone or email.
+     * Request a password reset email for a donor identified by phone or email.
      *
-     * @return array{ok: bool, message: string, identifier?: string, masked_email?: string}
+     * Once the input is well formed the answer is always the same, so the form does not
+     * reveal who is registered.
+     *
+     * @return array{ok: bool, message: string}
      */
     public function requestReset(string $identifier, string $resetBaseUrl): array
     {
-        $this->ensureTable();
-        $lookup = $this->findDonorByIdentifier($identifier);
-        if (!$lookup['ok']) {
-            return ['ok' => false, 'message' => $lookup['message']];
+        if (!self::isValidIdentifier($identifier)) {
+            return ['ok' => false, 'message' => 'Please enter a valid 10-digit mobile number or registered email address.'];
+        }
+        if (!BrevoMailer::isConfigured()) {
+            return ['ok' => false, 'message' => 'Password reset email is not available right now. Please contact BloodLine support.'];
         }
 
-        $donor = $lookup['donor'];
+        $donor = $this->findDonorByIdentifier($identifier);
         $email = trim((string)($donor['email'] ?? ''));
-
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return [
-                'ok' => false,
-                'message' => 'No valid email address is saved on this donor profile. Please contact BloodLine Admin to add your email or reset your PIN.',
-            ];
+        if ($donor && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->sendCode($donor, $email, $resetBaseUrl);
         }
 
+        return [
+            'ok' => true,
+            'message' => 'If that account exists and has an email address, a 6-digit code and reset link are on their way. '
+                . 'Check your spam folder too, and wait a minute before asking for another code. '
+                . 'If you share an email with another donor, enter your mobile number instead.',
+        ];
+    }
+
+    /**
+     * Create a one-time code and link for a donor and email it. Failures are logged here.
+     *
+     * @param array{id: int|string, name: string} $donor
+     * @return array{ok: bool, message: string}
+     */
+    public function sendCode(array $donor, string $email, string $resetBaseUrl): array
+    {
         $donorId = (int)$donor['id'];
 
         if ($this->hasRecentActiveRequest($donorId)) {
-            return [
-                'ok' => false,
-                'message' => 'A reset email was just sent recently. Please wait 60 seconds before requesting another code.',
-            ];
+            return ['ok' => false, 'message' => 'A code was sent less than 60 seconds ago.'];
+        }
+        $wait = $this->limiter->hit('reset-email', (string)$donorId, self::MAX_EMAILS_PER_HOUR, 3600);
+        if ($wait !== null) {
+            return ['ok' => false, 'message' => RateLimiter::waitMessage($wait)];
         }
 
         $rawToken = bin2hex(random_bytes(32));
@@ -50,56 +73,37 @@ class PasswordReset
 
         // Invalidate previous unused requests so only the latest code/link works.
         $inv = $this->conn->prepare('UPDATE password_resets SET used_at = NOW() WHERE donor_id = ? AND used_at IS NULL');
-        if ($inv) {
-            $inv->bind_param('i', $donorId);
-            $inv->execute();
-            $inv->close();
-        }
+        $inv->bind_param('i', $donorId);
+        $inv->execute();
+        $inv->close();
 
         $ins = $this->conn->prepare(
             'INSERT INTO password_resets (donor_id, token_hash, otp_hash, expires_at)
              VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))'
         );
-        if (!$ins) {
-            return ['ok' => false, 'message' => 'Could not create password reset request.'];
-        }
         $ins->bind_param('iss', $donorId, $tokenHash, $otpHash);
-        $saved = $ins->execute();
+        $ins->execute();
         $resetRowId = (int)$ins->insert_id;
         $ins->close();
 
-        if (!$saved) {
-            return ['ok' => false, 'message' => 'Could not save password reset request. Please try again.'];
-        }
-
         $separator = strpos($resetBaseUrl, '?') !== false ? '&' : '?';
-        $resetUrl = $resetBaseUrl . $separator . 'token=' . urlencode($rawToken);
-
         $mailResult = BrevoMailer::sendPasswordResetEmail(
             $email,
             (string)$donor['name'],
             $otpCode,
-            $resetUrl
+            $resetBaseUrl . $separator . 'token=' . urlencode($rawToken)
         );
 
         if (!$mailResult['ok']) {
             // Remove the unsent reset record so the 60s cooldown does not block retry.
             $del = $this->conn->prepare('DELETE FROM password_resets WHERE id = ?');
-            if ($del) {
-                $del->bind_param('i', $resetRowId);
-                $del->execute();
-                $del->close();
-            }
+            $del->bind_param('i', $resetRowId);
+            $del->execute();
+            $del->close();
             return ['ok' => false, 'message' => $mailResult['message']];
         }
 
-        $maskedEmail = self::maskEmail($email);
-        return [
-            'ok'           => true,
-            'message'      => "A 6-digit verification code and reset link have been sent to {$maskedEmail}. Please check your inbox (and spam folder).",
-            'identifier'   => (string)$donor['phone'],
-            'masked_email' => $maskedEmail,
-        ];
+        return ['ok' => true, 'message' => 'Verification code sent.'];
     }
 
     /**
@@ -107,7 +111,6 @@ class PasswordReset
      */
     public function validateToken(string $rawToken): ?array
     {
-        $this->ensureTable();
         $rawToken = trim($rawToken);
         if (strlen($rawToken) !== 64 || !ctype_xdigit($rawToken)) {
             return null;
@@ -123,9 +126,6 @@ class PasswordReset
                AND pr.expires_at > NOW()
              LIMIT 1'
         );
-        if (!$stmt) {
-            return null;
-        }
         $stmt->bind_param('s', $tokenHash);
         $stmt->execute();
         $res = $stmt->get_result();
@@ -167,8 +167,10 @@ class PasswordReset
         string $newPassword,
         string $confirmPassword
     ): array {
-        $this->ensureTable();
         $otpCode = preg_replace('/\s+/', '', $otpCode);
+        if (!self::isValidIdentifier($identifier)) {
+            return ['ok' => false, 'message' => 'Please enter a valid 10-digit mobile number or registered email address.'];
+        }
         if (!preg_match('/^[0-9]{6}$/', $otpCode)) {
             return ['ok' => false, 'message' => 'Please enter the 6-digit verification code sent to your email.'];
         }
@@ -178,15 +180,27 @@ class PasswordReset
             return $pwCheck;
         }
 
-        $lookup = $this->findDonorByIdentifier($identifier);
-        if (!$lookup['ok']) {
-            return ['ok' => false, 'message' => $lookup['message']];
+        $donor = $this->findDonorByIdentifier($identifier);
+        // Count per donor, so switching between mobile number and email gives no extra guesses.
+        $subject = $donor ? 'donor:' . (int)$donor['id'] : 'unknown:' . RateLimiter::normalize($identifier);
+        $wait = $this->limiter->hit('otp', $subject, self::OTP_MAX_ATTEMPTS, self::OTP_WINDOW);
+        if ($wait !== null) {
+            return ['ok' => false, 'message' => RateLimiter::waitMessage($wait)];
         }
 
-        $donorId = (int)$lookup['donor']['id'];
+        $otpHash = $donor ? $this->findActiveOtpHash((int)$donor['id']) : null;
+        if ($otpHash === null || !password_verify($otpCode, $otpHash)) {
+            return ['ok' => false, 'message' => 'That code is incorrect or has expired. Check the latest email or request a new code.'];
+        }
 
+        $this->limiter->clear('otp', $subject);
+        return $this->applyNewPassword((int)$donor['id'], $newPassword);
+    }
+
+    private function findActiveOtpHash(int $donorId): ?string
+    {
         $stmt = $this->conn->prepare(
-            'SELECT id, otp_hash
+            'SELECT otp_hash
              FROM password_resets
              WHERE donor_id = ?
                AND used_at IS NULL
@@ -194,25 +208,13 @@ class PasswordReset
              ORDER BY id DESC
              LIMIT 1'
         );
-        if (!$stmt) {
-            return ['ok' => false, 'message' => 'Database error while verifying reset code.'];
-        }
         $stmt->bind_param('i', $donorId);
         $stmt->execute();
         $res = $stmt->get_result();
         $row = $res->fetch_assoc();
         $res->free();
         $stmt->close();
-
-        if (!$row) {
-            return ['ok' => false, 'message' => 'No active reset code found, or the code has expired. Please request a new reset email.'];
-        }
-
-        if (!password_verify($otpCode, $row['otp_hash'])) {
-            return ['ok' => false, 'message' => 'Incorrect 6-digit verification code. Please check your email and try again.'];
-        }
-
-        return $this->applyNewPassword($donorId, $newPassword);
+        return $row ? (string)$row['otp_hash'] : null;
     }
 
     private function applyNewPassword(int $donorId, string $newPassword): array
@@ -234,62 +236,46 @@ class PasswordReset
             $this->conn->commit();
             return [
                 'ok' => true,
-                'message' => 'Your Donor PIN / Password has been reset successfully. You can now log in with your mobile number and new PIN.',
+                'message' => 'Your Donor PIN / Password has been saved. You can now log in with your mobile number and new PIN.',
             ];
         } catch (Throwable $e) {
             $this->conn->rollback();
+            error_log('PasswordReset applyNewPassword failed: ' . $e->getMessage());
             return ['ok' => false, 'message' => 'Could not update your PIN / Password. Please try again.'];
         }
     }
 
-    /**
-     * @return array{ok: bool, donor?: array, message?: string}
-     */
-    private function findDonorByIdentifier(string $identifier): array
+    private static function isValidIdentifier(string $identifier): bool
     {
         $identifier = trim($identifier);
-        if ($identifier === '') {
-            return ['ok' => false, 'message' => 'Please enter your registered 10-digit mobile number or email address.'];
+        if (strpos($identifier, '@') !== false) {
+            return filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false;
         }
+        return preg_match('/^[0-9]{10}$/', preg_replace('/\D+/', '', $identifier)) === 1;
+    }
 
-        $digits = preg_replace('/\D+/', '', $identifier);
-        if (strpos($identifier, '@') === false && preg_match('/^[0-9]{10}$/', $digits)) {
-            $stmt = $this->conn->prepare('SELECT id, name, phone, email FROM donors WHERE phone = ? LIMIT 1');
-            $stmt->bind_param('s', $digits);
-            $stmt->execute();
-            $res = $stmt->get_result();
-            $donor = $res->fetch_assoc();
-            $res->free();
-            $stmt->close();
-
-            if (!$donor) {
-                return ['ok' => false, 'message' => 'No registered donor was found with that mobile number.'];
-            }
-            return ['ok' => true, 'donor' => $donor];
+    /** Returns null when nothing matches, or when several donors share the email address. */
+    private function findDonorByIdentifier(string $identifier): ?array
+    {
+        $identifier = trim($identifier);
+        if (strpos($identifier, '@') === false) {
+            $value = preg_replace('/\D+/', '', $identifier);
+            $stmt = $this->conn->prepare('SELECT id, name, phone, email FROM donors WHERE phone = ? ORDER BY id ASC LIMIT 1');
+        } else {
+            $value = $identifier;
+            $stmt = $this->conn->prepare('SELECT id, name, phone, email FROM donors WHERE LOWER(email) = LOWER(?) LIMIT 2');
         }
-
-        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-            $stmt = $this->conn->prepare('SELECT id, name, phone, email FROM donors WHERE LOWER(email) = LOWER(?) ORDER BY id DESC LIMIT 2');
-            $stmt->bind_param('s', $identifier);
-            $stmt->execute();
-            $res = $stmt->get_result();
-            $matches = [];
-            while ($row = $res->fetch_assoc()) {
-                $matches[] = $row;
-            }
-            $res->free();
-            $stmt->close();
-
-            if (count($matches) === 0) {
-                return ['ok' => false, 'message' => 'No registered donor was found with that email address.'];
-            }
-            if (count($matches) > 1) {
-                return ['ok' => false, 'message' => 'Multiple donor accounts share this email address. Please enter your 10-digit registered mobile number instead.'];
-            }
-            return ['ok' => true, 'donor' => $matches[0]];
+        $stmt->bind_param('s', $value);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $matches = [];
+        while ($row = $res->fetch_assoc()) {
+            $matches[] = $row;
         }
+        $res->free();
+        $stmt->close();
 
-        return ['ok' => false, 'message' => 'Please enter a valid 10-digit mobile number or registered email address.'];
+        return count($matches) === 1 ? $matches[0] : null;
     }
 
     private function validateNewPassword(string $newPassword, string $confirmPassword): array
@@ -312,9 +298,6 @@ class PasswordReset
                AND created_at > DATE_SUB(NOW(), INTERVAL 60 SECOND)
              LIMIT 1'
         );
-        if (!$stmt) {
-            return false;
-        }
         $stmt->bind_param('i', $donorId);
         $stmt->execute();
         $res = $stmt->get_result();
@@ -322,38 +305,5 @@ class PasswordReset
         $res->free();
         $stmt->close();
         return $exists;
-    }
-
-    private function ensureTable(): void
-    {
-        try {
-            $this->conn->query(
-                'CREATE TABLE IF NOT EXISTS password_resets (
-                    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    donor_id INT NOT NULL,
-                    token_hash CHAR(64) NOT NULL,
-                    otp_hash VARCHAR(255) NOT NULL,
-                    expires_at DATETIME NOT NULL,
-                    used_at DATETIME DEFAULT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    INDEX idx_token_hash (token_hash),
-                    INDEX idx_donor_id (donor_id)
-                ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-            );
-        } catch (Throwable $e) {
-            error_log('PasswordReset ensureTable warning: ' . $e->getMessage());
-        }
-    }
-
-    public static function maskEmail(string $email): string
-    {
-        $parts = explode('@', $email, 2);
-        if (count($parts) !== 2) {
-            return $email;
-        }
-        $local = $parts[0];
-        $domain = $parts[1];
-        $visible = mb_substr($local, 0, min(2, mb_strlen($local)));
-        return $visible . '***@' . $domain;
     }
 }
