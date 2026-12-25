@@ -37,6 +37,9 @@ require __DIR__ . '/../layouts/header.php';
         <div class="hospital-empty">
             <h2 style="color:#142335;margin-bottom:6px;">No verified hospitals listed yet</h2>
             <p>Hospitals can register independently. A listing will appear after admin verification.</p>
+            <?php if (BaseController::currentRole() === 'guest'): ?>
+                <a class="btn btn-red" style="margin-top:16px;" href="index.php?page=hospital-register">Register Hospital</a>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 </main>

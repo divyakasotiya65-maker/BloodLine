@@ -34,3 +34,4 @@ Thumbs.db
 !/bloodline_db.sql
 !/app/hospital_management_migration.sql
 !/app/security_payments_migration.sql
+!/app/utf8mb4_migration.sql

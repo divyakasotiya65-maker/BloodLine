@@ -41,8 +41,9 @@ Import in this order:
 1. `bloodline_db.sql`: base tables. Skip it if the site already has a database.
 2. `app/hospital_management_migration.sql`: hospitals and hospital-owned requests.
 3. `app/security_payments_migration.sql`: attempt limits, PIN approvals, payments, donor-owned requests, and any older table or column that is missing.
+4. `app/utf8mb4_migration.sql`: converts older `latin1` tables to `utf8mb4_unicode_ci`, so names can be saved in Gujarati, Hindi, and other scripts. Tables that are already converted are skipped.
 
-The migrations only add tables, columns, and indexes. They do not change or delete existing rows, and running them twice is safe. Export a backup before changing a live database anyway.
+Migrations 2 and 3 only add tables, columns, and indexes. Migration 4 changes how text is stored, not what it says. None of them delete rows, and running them twice is safe. Always export a backup before changing a live database.
 
 The PHP code never creates or changes tables. Run the migrations before uploading new code, or pages that need the new tables show an error.
 
@@ -109,7 +110,7 @@ Finish every test first. Then replace the keys with `rzp_live_` keys and set `RA
 ## Deployment to InfinityFree
 
 1. Back up the live database in phpMyAdmin (Export).
-2. Run the two migrations in phpMyAdmin (see [Database](#database)).
+2. Run the migrations in phpMyAdmin (see [Database](#database)).
 3. In the InfinityFree file manager, create or update the files in `config/`. Set `APP_URL` to the site address and `APP_DEBUG` to `false`.
 4. Push to `mvc-project`. This only runs the PHP checks in `.github/workflows/deploy-infinityfree.yml`; it uploads nothing. To upload, open GitHub > Actions > Deploy BloodLine to InfinityFree (FTP) > Run workflow, choose the `mvc-project` branch, untick the connection test, and type `DEPLOY`.
 5. If the host already has its own `.htaccess` in the target folder, compare it with the one in this repository before deploying, because the upload replaces it.
