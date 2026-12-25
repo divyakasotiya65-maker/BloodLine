@@ -36,7 +36,7 @@
         </div>
         <div>
             <h3>Helpline &amp; Support</h3>
-            <p>Email: support@bloodline.in</p>
+            <p>Email: divyakasotiya65@gmail.com</p>
             <p>Blood Helpline: 104 / 1910</p>
             <p>Service Region: India</p>
         </div>

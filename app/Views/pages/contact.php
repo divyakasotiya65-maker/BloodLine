@@ -60,7 +60,7 @@ require __DIR__ . '/../layouts/header.php';
             </div>
             <div class="info-item">
                 <strong>Portal Support Email</strong>
-                <span>support@bloodline.in</span>
+                <span>divyakasotiya65@gmail.com</span>
                 <small>Donor account support &amp; hospital verification</small>
             </div>
             <div class="info-item">
