@@ -107,6 +107,7 @@ class Payment
 
         $id = (int)$payment['id'];
         $failure = null;
+        $isProcessing = false;
         foreach ((array)($result['data']['items'] ?? []) as $item) {
             if (
                 ($item['order_id'] ?? '') !== $orderId
@@ -126,12 +127,13 @@ class Payment
             if (($item['status'] ?? '') === 'failed') {
                 $failure ??= (string)($item['error_description'] ?? '') ?: 'The payment was declined.';
             } else {
-                // Still being processed by the bank: do not report a failure yet.
-                return $this->findById($id) ?? $payment;
+                // Still being processed by the bank, or abandoned: another attempt may have succeeded.
+                $isProcessing = true;
             }
         }
 
-        if ($failure !== null) {
+        // Do not report a failure while another attempt may still go through.
+        if ($failure !== null && !$isProcessing) {
             $this->markFailed($id, $failure);
         }
         return $this->findById($id) ?? $payment;
