@@ -48,7 +48,7 @@ class Hospital
         $stmt->close();
 
         return $ok
-            ? ['ok' => true, 'message' => 'Registration submitted. An administrator must verify your hospital before you can sign in.']
+            ? ['ok' => true, 'message' => 'Your hospital account is waiting for verification. You can log in with your email and password after an administrator verifies it.']
             : ['ok' => false, 'message' => 'Could not save the hospital registration. Please try again.'];
     }
 
@@ -78,7 +78,7 @@ class Hospital
         if ($hospital['verification_status'] !== 'Verified') {
             $message = $hospital['verification_status'] === 'Rejected'
                 ? 'This hospital registration was not approved. Please contact BloodLine support.'
-                : 'Your registration is awaiting administrator verification.';
+                : 'Your hospital account is still waiting for verification. You can log in after an administrator verifies it.';
             return ['ok' => false, 'message' => $message];
         }
 

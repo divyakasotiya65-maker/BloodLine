@@ -112,6 +112,8 @@ class BaseController
     protected static function signIn(string $role, int $id, string $name = ''): void
     {
         self::signOut();
+        // An unread "please log in" notice no longer applies.
+        unset($_SESSION['auth_notice'], $_SESSION['auth_role']);
         $_SESSION['user_role'] = $role;
         $_SESSION[$role . '_id'] = $id;
         if ($role === 'admin') {

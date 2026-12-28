@@ -17,10 +17,16 @@ require __DIR__ . '/../layouts/header.php';
 ?>
 
 <main class="hospital-auth-wrap">
+    <?php if ($messageType === 'success'): ?>
+    <section class="hospital-auth-card">
+        <h1>Registration Received</h1>
+        <div class="note note-success" role="status" style="margin:14px 0 18px;"><?php echo BaseController::e($message); ?></div>
+        <p>You cannot log in until then. If you try earlier, the login page will tell you that verification is still pending.</p>
+        <a class="btn btn-red" href="index.php?page=hospital-login">Go to Hospital Login</a>
+    </section>
+    <?php else: ?>
     <?php if ($message !== ''): ?>
-        <div class="note <?php echo $messageType === 'success' ? 'note-success' : 'note-error'; ?>">
-            <?php echo BaseController::e($message); ?>
-        </div>
+        <div class="note note-error" role="alert"><?php echo BaseController::e($message); ?></div>
     <?php endif; ?>
 
     <section class="hospital-auth-card">
@@ -73,6 +79,7 @@ require __DIR__ . '/../layouts/header.php';
             Already verified? <a href="index.php?page=hospital-login">Hospital Login</a>
         </div>
     </section>
+    <?php endif; ?>
 </main>
 
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

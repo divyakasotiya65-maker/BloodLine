@@ -71,8 +71,10 @@ class DonorController extends BaseController
                                 'Initial registration donation date'
                             );
                         }
+                        // signIn() also replaces the session ID.
                         self::signIn('donor', $newDonorId);
-                        self::redirect('index.php?page=home');
+                        self::flash('success', "Welcome to BloodLine, {$form['name']}! Your donor account is ready and you are logged in.");
+                        self::redirect('index.php?page=dashboard');
                     }
                     $form = array_map(static fn() => '', $form);
                 }
@@ -148,6 +150,8 @@ class DonorController extends BaseController
             $message = (string)$_SESSION['auth_notice'];
             $messageType = 'error';
             unset($_SESSION['auth_notice']);
+        } elseif (self::isDonorLoggedIn()) {
+            ['message' => $message, 'type' => $messageType] = self::takeFlash();
         }
         $activeSection = trim($_GET['section'] ?? 'overview');
         if (!in_array($activeSection, ['overview', 'profile', 'history', 'settings'], true)) {
