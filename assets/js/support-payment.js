@@ -50,6 +50,8 @@
         options.name = 'BloodLine';
         options.description = 'Voluntary contribution';
         options.theme = { color: '#c8102e' };
+        // Only a preference: Razorpay opens this method first and collects every payment detail itself.
+        options.prefill.method = form.elements.method.value;
         options.handler = function (response) {
             // The server checks the signature; nothing is trusted here.
             verifyForm.elements.reference.value = order.reference;

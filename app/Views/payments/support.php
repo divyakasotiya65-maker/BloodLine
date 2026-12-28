@@ -26,12 +26,16 @@ input:focus { outline: none; border-color: #c8102e; box-shadow: 0 0 0 3px rgba(2
 .amount-field input::placeholder { font-size: 15px; font-weight: 400; color: #64748b; }
 .amount-field input::-webkit-inner-spin-button, .amount-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .hint { font-size: 12.5px; color: #64748b; }
-.methods { border-top: 1px solid #e2e8f0; padding-top: 16px; margin-bottom: 16px; }
-.methods p { font-size: 13.5px; color: #526075; margin-bottom: 10px; }
-.methods ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
-.methods li { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #2b3a4f; }
-.methods svg { color: #526075; flex: none; }
-.pay-button { width: 100%; min-height: 52px; padding: 12px 18px; font-size: 16px; border-radius: 8px; }
+.method-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.method-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 86px; padding: 13px 4px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; color: #142335; text-align: center; cursor: pointer; }
+.method-option:hover { border-color: #c8102e; }
+.method-option input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.method-option svg { color: #526075; }
+.method-option strong { font-size: 14px; line-height: 1.3; }
+.method-option small { font-size: 12px; line-height: 1.3; font-weight: 400; color: #64748b; }
+.method-option:has(input:checked) { border-color: #c8102e; box-shadow: inset 0 0 0 1px #c8102e; background: #fff5f6; }
+.method-option:has(input:checked) svg, .method-option:has(input:checked) strong { color: #a50d27; }
+.method-option:has(input:focus-visible) { outline: 3px solid rgba(200, 16, 46, 0.35); outline-offset: 2px; }.pay-button { width: 100%; min-height: 52px; padding: 12px 18px; font-size: 16px; border-radius: 8px; }
 .pay-button:disabled { opacity: 0.7; cursor: wait; }
 .secure-note { font-size: 12.5px; line-height: 1.55; color: #64748b; text-align: center; margin-top: 12px; }
 .free-note { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; color: #065f46; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; margin-bottom: 16px; }
@@ -111,15 +115,27 @@ require __DIR__ . '/../layouts/header.php';
                             </div>
                         </div>
                     </fieldset>
-                    <div class="methods">
-                        <p>You choose how to pay in the Razorpay window:</p>
-                        <ul>
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="20" x="6" y="2" rx="2"/><path d="M11 18h2"/></svg>UPI</li>
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>Cards</li>
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 10h16M12 3l8 7H4zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16"/></svg>Net banking</li>
-                        </ul>
-                    </div>
-                    <button type="submit" class="btn btn-red pay-button" id="support-submit">Continue to Secure Payment</button>
+                    <fieldset class="form-group">
+                        <legend>How would you like to pay?</legend>
+                        <div class="method-options">
+                            <label class="method-option">
+                                <input type="radio" name="method" value="upi" checked>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="20" x="6" y="2" rx="2"/><path d="M11 18h2"/></svg>
+                                <strong>UPI</strong><small>Any UPI app</small>
+                            </label>
+                            <label class="method-option">
+                                <input type="radio" name="method" value="card">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
+                                <strong>Card</strong><small>Debit or credit</small>
+                            </label>
+                            <label class="method-option">
+                                <input type="radio" name="method" value="netbanking">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 10h16M12 3l8 7H4zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16"/></svg>
+                                <strong>Net banking</strong><small>Your bank</small>
+                            </label>
+                        </div>
+                        <span class="hint">You can still change this in the Razorpay window.</span>
+                    </fieldset>                    <button type="submit" class="btn btn-red pay-button" id="support-submit">Continue to Secure Payment</button>
                     <p class="secure-note">Card and UPI details are entered only in Razorpay's window. BloodLine never sees or stores them.</p>
                 </form>
 
