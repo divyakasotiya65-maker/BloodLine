@@ -117,8 +117,18 @@ class PaymentController extends BaseController
             $this->paymentNotFound();
         }
 
-        if ($payment['status'] !== 'Paid' && $this->limiter->hit('payment-check', $payment['public_token'], 10, 300) === null) {
-            $payment = $this->paymentModel->refreshFromRazorpay($payment);
+        $checkNote = '';
+        if ($payment['status'] !== 'Paid') {
+            $wait = $this->limiter->hit('payment-check', $payment['public_token'], 10, 300);
+            if ($wait === null) {
+                $payment = $this->paymentModel->refreshFromRazorpay($payment);
+            }
+            // Without this, "Check Again" would show the same page and look as if nothing happened.
+            if (isset($_GET['checked'])) {
+                $checkNote = $wait === null
+                    ? 'Checked at ' . date('h:i:s A') . '. Nothing has changed: this payment is not confirmed.'
+                    : RateLimiter::waitMessage($wait);
+            }
         }
 
         $isPaid = $payment['status'] === 'Paid';
@@ -126,6 +136,7 @@ class PaymentController extends BaseController
             'pageTitle'  => ($isPaid ? 'Thank You' : 'Payment Not Confirmed') . ' | BloodLine',
             'activePage' => 'support',
             'payment'    => $payment,
+            'checkNote'  => $checkNote,
         ]);
     }
 
