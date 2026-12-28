@@ -10,10 +10,18 @@
 
     var amountButtons = form.querySelectorAll('[data-amount]');
 
+    function submitLabel() {
+        var rupees = Number(amountInput.value);
+        return amountInput.value !== '' && amountInput.checkValidity()
+            ? 'Pay ₹' + rupees.toLocaleString('en-IN') + ' Securely'
+            : 'Continue to Secure Payment';
+    }
+
     function markSelectedAmount() {
         amountButtons.forEach(function (button) {
             button.setAttribute('aria-pressed', button.dataset.amount === amountInput.value ? 'true' : 'false');
         });
+        submitButton.textContent = submitLabel();
     }
 
     amountButtons.forEach(function (button) {
@@ -26,7 +34,8 @@
 
     function setBusy(busy) {
         submitButton.disabled = busy;
-        submitButton.textContent = busy ? 'Opening secure payment…' : 'Continue to Secure Payment';
+        submitButton.setAttribute('aria-busy', busy ? 'true' : 'false');
+        submitButton.textContent = busy ? 'Opening secure payment…' : submitLabel();
     }
 
     function showError(message) {
@@ -81,5 +90,8 @@
     });
 
     // Coming back with the browser's Back button must not leave the button disabled.
-    window.addEventListener('pageshow', function () { setBusy(false); });
+    window.addEventListener('pageshow', function () {
+        setBusy(false);
+        markSelectedAmount();
+    });
 }());

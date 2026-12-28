@@ -59,7 +59,8 @@ class Payment
         $order = RazorpayClient::createOrder($amountPaise, 'BL-' . $id);
         $orderId = (string)($order['data']['id'] ?? '');
         if (!$order['ok'] || $orderId === '' || (int)($order['data']['amount'] ?? 0) !== $amountPaise) {
-            $this->markFailed($id, 'The payment order could not be created.');
+            // Shown only in Admin > Contributions; the visitor gets the general message below.
+            $this->markFailed($id, 'The payment order could not be created. ' . ($order['error'] ?? ''));
             return ['ok' => false, 'message' => 'The payment could not be started. No money was taken. Please try again in a few minutes.'];
         }
 

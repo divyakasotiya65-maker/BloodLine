@@ -29,7 +29,7 @@ class RazorpayClient
         return (string)RAZORPAY_KEY_ID;
     }
 
-    /** @return array{ok: bool, data: array} */
+    /** @return array{ok: bool, data: array, error?: string} */
     public static function createOrder(int $amountPaise, string $receipt): array
     {
         return self::request('POST', '/orders', [
@@ -62,7 +62,7 @@ class RazorpayClient
         return hash_equals($expected, $signature);
     }
 
-    /** @return array{ok: bool, data: array} */
+    /** @return array{ok: bool, data: array, error?: string} "error" is for administrators, not for visitors. */
     private static function request(string $method, string $path, ?array $body = null): array
     {
         if (!self::isConfigured()) {
@@ -95,7 +95,10 @@ class RazorpayClient
         }
 
         $reason = $error !== '' ? $error : (string)($data['error']['description'] ?? 'unexpected response');
+        if ($status === 401) {
+            $reason .= '. Razorpay does not accept the Key ID and Key Secret in config/razorpay.php';
+        }
         error_log("RazorpayClient: {$method} {$path} failed (HTTP {$status}): {$reason}");
-        return ['ok' => false, 'data' => []];
+        return ['ok' => false, 'data' => [], 'error' => "HTTP {$status}: {$reason}"];
     }
 }
