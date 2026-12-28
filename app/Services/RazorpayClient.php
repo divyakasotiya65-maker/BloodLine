@@ -5,6 +5,7 @@
 class RazorpayClient
 {
     private const API_URL = 'https://api.razorpay.com/v1';
+    private const MAX_ATTEMPTS = 6;
 
     public static function isConfigured(): bool
     {
@@ -70,23 +71,41 @@ class RazorpayClient
             return ['ok' => false, 'data' => []];
         }
 
+        $retryAfter = 0;
         $ch = curl_init(self::API_URL . $path);
         $options = [
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => 20,
+            // A repeated request needs a new connection: the server that refused it tends to keep refusing.
+            CURLOPT_FORBID_REUSE   => true,
             CURLOPT_USERPWD        => RAZORPAY_KEY_ID . ':' . RAZORPAY_KEY_SECRET,
             CURLOPT_HTTPHEADER     => ['Accept: application/json', 'Content-Type: application/json'],
+            CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$retryAfter): int {
+                if (stripos($line, 'Retry-After:') === 0) {
+                    $retryAfter = (int)trim(substr($line, 12));
+                }
+                return strlen($line);
+            },
         ];
         if ($body !== null) {
             $options[CURLOPT_POSTFIELDS] = json_encode($body);
         }
         curl_setopt_array($ch, $options);
 
-        $response = curl_exec($ch);
-        $error = curl_error($ch);
-        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        // Razorpay sometimes refuses a request as "Too many requests" (429) and says when to ask again.
+        // A refused request was not carried out, so repeating it cannot create a second order.
+        for ($attempt = 1; ; $attempt++) {
+            $retryAfter = 0;
+            $response = curl_exec($ch);
+            $error = curl_error($ch);
+            $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if ($status !== 429 || $attempt >= self::MAX_ATTEMPTS) {
+                break;
+            }
+            sleep(min(3, max(1, $retryAfter)));
+        }
         curl_close($ch);
 
         $data = is_string($response) ? json_decode($response, true) : null;
