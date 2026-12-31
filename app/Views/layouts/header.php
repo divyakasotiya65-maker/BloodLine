@@ -43,8 +43,10 @@ $logoutForm = [
     'hospital' => ['hospital-login', 'hospital_logout'],
     'admin' => ['admin', 'admin_logout'],
 ][$currentRole] ?? null;
-$brand = '<span class="logo-drop" aria-hidden="true">' . Ui::icon('plus', 17) . '</span>'
+$brand = '<span class="logo-drop" aria-hidden="true">' . Ui::icon('heart', 16) . '</span>'
     . '<span><span class="brand-name">Blood<span>Line</span></span><span class="tagline">Every Drop Connects a Life</span></span>';
+// The name is hidden while the desktop menu shows only icons, so it is also the tooltip of the icon.
+$menuItem = static fn(string $icon, string $label): string => '<span title="' . $label . '">' . Ui::icon($icon, 20) . '</span><span class="bl-label">' . $label . '</span>';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -54,21 +56,25 @@ $brand = '<span class="logo-drop" aria-hidden="true">' . Ui::icon('plus', 17) . 
     <meta name="theme-color" content="#142335">
     <title><?php echo BaseController::e($pageTitle); ?></title>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+    <?php require __DIR__ . '/theme_head.php'; ?>
     <link rel="stylesheet" href="assets/css/layout.css?v=<?php echo $assetVersion('css/layout.css'); ?>">
     <?php if ($extraCss !== ''): ?>
         <style><?php echo $extraCss; ?></style>
     <?php endif; ?>
 </head>
-<body>
+<body<?php echo $isPlainLayout ? '' : ' class="has-menu"'; ?>>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <?php if ($isPlainLayout): ?>
 <header class="plain-header">
     <div class="container">
         <a class="brand" href="index.php" aria-label="BloodLine home"><?php echo $brand; ?></a>
-        <?php if ($activePage !== 'login'): ?>
-            <a class="btn btn-white btn-sm" href="index.php"><?php echo Ui::icon('login', 16); ?> Login</a>
-        <?php endif; ?>
+        <div class="nav-actions">
+            <?php echo Ui::themeToggle(); ?>
+            <?php if ($activePage !== 'login'): ?>
+                <a class="btn btn-white btn-sm" href="index.php"><?php echo Ui::icon('login', 16); ?> Login</a>
+            <?php endif; ?>
+        </div>
     </div>
 </header>
 <?php else: ?>
@@ -87,14 +93,10 @@ $brand = '<span class="logo-drop" aria-hidden="true">' . Ui::icon('plus', 17) . 
             </button>
             <a class="brand" href="index.php" aria-label="BloodLine home"><?php echo $brand; ?></a>
         </div>
-        <nav class="main-nav" aria-label="Main">
-            <?php foreach ($mainMenu as $key => [$label]): ?>
-                <a href="<?php echo $key === 'home' ? 'index.php' : 'index.php?page=' . $key; ?>"<?php echo $activePage === $key ? ' class="active" aria-current="page"' : ''; ?>><?php echo $label; ?></a>
-            <?php endforeach; ?>
-        </nav>
         <div class="nav-actions">
+            <?php echo Ui::themeToggle(); ?>
             <?php if ($currentRole === 'guest'): ?>
-                <a class="btn btn-red btn-sm" href="index.php">Login / Sign Up</a>
+                <a class="btn btn-red btn-sm btn-login" href="index.php">Login / Sign Up</a>
             <?php else: ?>
                 <a class="btn btn-red btn-sm" href="<?php echo $dashboardUrl; ?>"><?php echo Ui::icon('dashboard', 16); ?> Dashboard</a>
             <?php endif; ?>
@@ -105,42 +107,46 @@ $brand = '<span class="logo-drop" aria-hidden="true">' . Ui::icon('plus', 17) . 
 <div class="bl-drawer-backdrop" id="bl-drawer-backdrop"></div>
 <aside class="bl-drawer" id="bl-menu-drawer" aria-label="Menu">
     <div class="bl-drawer-head">
-        <div class="bl-profile">
-            <span class="bl-profile-avatar" aria-hidden="true"><?php echo BaseController::e(mb_strtoupper(mb_substr($profileName, 0, 1))); ?></span>
-            <div>
-                <strong><?php echo BaseController::e($profileName); ?></strong>
-                <span><?php echo ['donor' => 'Logged in as donor', 'hospital' => 'Logged in as hospital', 'admin' => 'Logged in as administrator', 'guest' => 'You are not logged in'][$currentRole]; ?></span>
-            </div>
+        <div class="brand">
+            <span class="logo-drop" aria-hidden="true"><?php echo Ui::icon('heart', 16); ?></span>
+            <span><span class="brand-name">Blood<span>Line</span></span><span class="tagline">Portal Menu</span></span>
         </div>
         <button class="bl-drawer-close" id="bl-drawer-close-btn" type="button" aria-label="Close menu">&times;</button>
+    </div>
+    <div class="bl-profile">
+        <span class="bl-profile-avatar" aria-hidden="true"><?php echo BaseController::e(mb_strtoupper(mb_substr($profileName, 0, 1))); ?></span>
+        <div>
+            <strong><?php echo BaseController::e($profileName); ?></strong>
+            <span><?php echo ['donor' => 'Logged in as donor', 'hospital' => 'Logged in as hospital', 'admin' => 'Logged in as administrator', 'guest' => 'You are not logged in'][$currentRole]; ?></span>
+        </div>
     </div>
 
     <div class="bl-drawer-body">
         <nav class="menu-list" aria-label="Pages">
             <?php foreach ($mainMenu as $key => [$label, $icon]): ?>
-                <a href="<?php echo $key === 'home' ? 'index.php' : 'index.php?page=' . $key; ?>"<?php echo $activePage === $key ? ' class="active" aria-current="page"' : ''; ?>><?php echo Ui::icon($icon), $label; ?></a>
+                <a href="<?php echo $key === 'home' ? 'index.php' : 'index.php?page=' . $key; ?>"<?php echo $activePage === $key ? ' class="active" aria-current="page"' : ''; ?>><?php echo $menuItem($icon, $label); ?></a>
             <?php endforeach; ?>
         </nav>
-        <div class="bl-drawer-label">Account</div>
+        <div class="bl-drawer-label"><span>Account</span></div>
         <nav class="menu-list" aria-label="Account">
             <?php if ($currentRole === 'guest'): ?>
-                <a href="index.php?page=register"><?php echo Ui::icon('user-plus'); ?>Register as Donor</a>
-                <a href="index.php?page=hospital-register"><?php echo Ui::icon('hospital'); ?>Register Hospital</a>
-                <a href="index.php?page=hospital-login"><?php echo Ui::icon('login'); ?>Hospital Login</a>
-                <a href="index.php?page=admin"><?php echo Ui::icon('shield'); ?>Admin Login</a>
+                <a href="index.php?page=register"><?php echo $menuItem('user-plus', 'Register as Donor'); ?></a>
+                <a href="index.php?page=hospital-register"><?php echo $menuItem('hospital', 'Register Hospital'); ?></a>
+                <a href="index.php?page=hospital-login"><?php echo $menuItem('login', 'Hospital Login'); ?></a>
+                <a href="index.php?page=admin"><?php echo $menuItem('shield', 'Admin Login'); ?></a>
             <?php else: ?>
-                <a href="<?php echo $dashboardUrl; ?>"><?php echo Ui::icon('dashboard'); ?>Dashboard</a>
+                <a href="<?php echo $dashboardUrl; ?>"><?php echo $menuItem('dashboard', 'Dashboard'); ?></a>
                 <?php if ($currentRole === 'donor'): ?>
-                    <a href="index.php?page=requests&amp;view=mine"><?php echo Ui::icon('drop'); ?>My Requests</a>
-                    <a href="index.php?page=dashboard&amp;section=profile"><?php echo Ui::icon('user'); ?>My Profile</a>
-                    <a href="index.php?page=dashboard&amp;section=settings"><?php echo Ui::icon('lock'); ?>Settings</a>
+                    <a href="index.php?page=requests&amp;view=mine"><?php echo $menuItem('drop', 'My Requests'); ?></a>
+                    <a href="index.php?page=dashboard&amp;section=profile"><?php echo $menuItem('user', 'My Profile'); ?></a>
+                    <a href="index.php?page=dashboard&amp;section=settings"><?php echo $menuItem('lock', 'Settings'); ?></a>
                 <?php elseif ($currentRole === 'hospital'): ?>
-                    <a href="index.php?page=hospital-dashboard&amp;section=profile"><?php echo Ui::icon('user'); ?>Hospital Profile</a>
+                    <a href="index.php?page=hospital-dashboard&amp;section=profile"><?php echo $menuItem('user', 'Hospital Profile'); ?></a>
                 <?php endif; ?>
                 <form method="POST" action="index.php?page=<?php echo $logoutForm[0]; ?>">
                     <?php echo BaseController::csrfField(); ?>
                     <input type="hidden" name="action" value="<?php echo $logoutForm[1]; ?>">
-                    <button type="submit"><?php echo Ui::icon('logout'); ?>Logout</button>
+                    <button type="submit"><?php echo $menuItem('logout', 'Logout'); ?></button>
                 </form>
             <?php endif; ?>
         </nav>

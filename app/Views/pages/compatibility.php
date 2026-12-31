@@ -54,7 +54,7 @@ $article = str_starts_with($group, 'B') ? 'A' : 'An';
                         <tr<?php echo $donorGroup === $group ? ' style="background:var(--bl-red-soft);"' : ''; ?>>
                             <th scope="row"><span class="group-tag"><?php echo $donorGroup; ?></span></th>
                             <?php foreach ($columns as $patient): ?>
-                                <td style="text-align:center;"><?php echo BloodCompatibility::canDonate($donorGroup, $patient) ? '<span class="badge badge-green">Yes</span>' : '<span class="small" style="color:#64748b;">No</span>'; ?></td>
+                                <td style="text-align:center;"><?php echo BloodCompatibility::canDonate($donorGroup, $patient) ? '<span class="badge badge-green">Yes</span>' : '<span class="small" style="color:var(--bl-subtle);">No</span>'; ?></td>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>

@@ -1,6 +1,35 @@
-/** Shared behaviour: the slide-out menu, "are you sure" questions, and protection against double submits. */
+/** Shared behaviour: the light / dark theme, the side menu, "are you sure" questions, and protection against double submits. */
 (function () {
     'use strict';
+
+    // layouts/theme_head.php has already set the theme. Here it follows the button, other tabs, and the device.
+    var root = document.documentElement;
+    var themeButtons = document.querySelectorAll('[data-theme-toggle]');
+    var deviceDark = window.matchMedia('(prefers-color-scheme: dark)');
+    var savedTheme = function () {
+        try { return localStorage.getItem('bloodline-theme'); } catch (error) { return null; }
+    };
+    var showTheme = function (theme) {
+        root.dataset.theme = theme;
+        themeButtons.forEach(function (button) {
+            button.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+            button.setAttribute('aria-label', button.title);
+        });
+    };
+    var syncTheme = function () {
+        var saved = savedTheme();
+        showTheme(saved === 'dark' || saved === 'light' ? saved : (deviceDark.matches ? 'dark' : 'light'));
+    };
+    themeButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            var theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            try { localStorage.setItem('bloodline-theme', theme); } catch (error) { /* Lasts until the next page. */ }
+            showTheme(theme);
+        });
+    });
+    deviceDark.addEventListener('change', syncTheme);
+    window.addEventListener('storage', syncTheme);
+    syncTheme();
 
     var openButton = document.getElementById('bl-drawer-open-btn');
     var drawer = document.getElementById('bl-menu-drawer');
@@ -9,6 +38,8 @@
         var closeButton = document.getElementById('bl-drawer-close-btn');
 
         var setDrawer = function (open) {
+            // The scrollbar disappears while the menu is open. Keep its space, so that the page does not jump.
+            root.style.setProperty('--bl-scrollbar', (window.innerWidth - root.clientWidth) + 'px');
             document.body.classList.toggle('drawer-open', open);
             openButton.setAttribute('aria-expanded', open ? 'true' : 'false');
             (open ? closeButton : openButton).focus();
@@ -55,7 +86,10 @@
     });
 
     // Coming back with the browser's Back button must not leave a button disabled.
-    window.addEventListener('pageshow', function () {
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            syncTheme();
+        }
         document.querySelectorAll('[aria-busy="true"]').forEach(function (button) {
             button.disabled = false;
             button.removeAttribute('aria-busy');

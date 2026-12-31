@@ -1,23 +1,23 @@
 <?php
 $extraCss = <<<'CSS'
 .form-group { min-width: 0; margin-bottom: 24px; border: 0; }
-.form-group legend { margin-bottom: 10px; color: var(--bl-navy); font-size: 16px; font-weight: 700; }
+.form-group legend { margin-bottom: 10px; color: var(--bl-heading); font-size: 16px; font-weight: 700; }
 .amount-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-.amount-option { min-height: 48px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--bl-navy); font-size: 15px; font-weight: 700; cursor: pointer; }
-.amount-option:hover, .method-option:hover { border-color: var(--bl-red); }
-.amount-option[aria-pressed="true"], .method-option:has(input:checked) { border-color: var(--bl-red); box-shadow: inset 0 0 0 1px var(--bl-red); background: var(--bl-red-soft); color: var(--bl-red-dark); }
+.amount-option { min-height: 48px; border: 1px solid var(--bl-border-strong); border-radius: 9px; background: var(--bl-surface); color: var(--bl-heading); font-size: 15px; font-weight: 700; cursor: pointer; }
+.amount-option:hover, .method-option:hover { border-color: var(--bl-accent); }
+.amount-option[aria-pressed="true"], .method-option:has(input:checked) { border-color: var(--bl-accent); box-shadow: inset 0 0 0 1px var(--bl-accent); background: var(--bl-red-soft); color: var(--bl-accent-strong); }
 .amount-field { position: relative; }
-.amount-field span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #475569; font-size: 18px; font-weight: 700; pointer-events: none; }
+.amount-field span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--bl-soft); font-size: 18px; font-weight: 700; pointer-events: none; }
 .amount-field input { padding-left: 34px; font-size: 18px; font-weight: 700; appearance: textfield; -moz-appearance: textfield; }
 .amount-field input::placeholder { font-size: 15px; font-weight: 400; }
 .amount-field input::-webkit-inner-spin-button, .amount-field input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .method-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-.method-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 13px 4px 11px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; text-align: center; cursor: pointer; }
+.method-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 13px 4px 11px; border: 1px solid var(--bl-border-strong); border-radius: 9px; background: var(--bl-surface); text-align: center; cursor: pointer; }
 .method-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.method-option:has(input:focus-visible) { outline: 3px solid rgba(200, 16, 46, 0.4); outline-offset: 2px; }
+.method-option:has(input:focus-visible) { outline: 3px solid var(--bl-focus); outline-offset: 2px; }
 .method-option strong { font-size: 14.5px; line-height: 1.3; }
-.method-option small { color: #64748b; font-size: 12.5px; font-weight: 400; line-height: 1.3; }
-.support-list { padding-left: 20px; color: #475569; }
+.method-option small { color: var(--bl-subtle); font-size: 12.5px; font-weight: 400; line-height: 1.3; }
+.support-list { padding-left: 20px; color: var(--bl-soft); }
 .support-list li + li { margin-top: 6px; }
 CSS;
 require __DIR__ . '/../layouts/header.php';

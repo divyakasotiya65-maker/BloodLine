@@ -15,7 +15,7 @@
     <div class="container footer-grid">
         <div>
             <div class="footer-brand">
-                <span class="logo-drop is-small" aria-hidden="true"><?php echo Ui::icon('plus', 15); ?></span>
+                <span class="logo-drop is-small" aria-hidden="true"><?php echo Ui::icon('heart', 14); ?></span>
                 <span class="brand-name">Blood<span>Line</span></span>
             </div>
             <p>Every Drop Connects a Life. A free directory of voluntary blood donors and a board for urgent blood requests.</p>

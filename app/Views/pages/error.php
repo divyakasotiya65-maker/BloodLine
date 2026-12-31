@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Something went wrong | BloodLine</title>
+    <?php require __DIR__ . '/../layouts/theme_head.php'; ?>
     <link rel="stylesheet" href="assets/css/layout.css">
 </head>
 <body>

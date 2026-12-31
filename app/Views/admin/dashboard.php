@@ -3,12 +3,12 @@ $extraCss = <<<'CSS'
 .bar-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 40px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 14px; }
 .bar-row.is-group { grid-template-columns: 40px minmax(0, 1fr) 40px; }
 .bar-row > :last-child { text-align: right; font-weight: 700; }
-.bar-track { height: 12px; overflow: hidden; border-radius: 999px; background: #f1f5f9; }
-.bar-fill { height: 100%; border-radius: 999px; background: var(--bl-red); }
+.bar-track { height: 12px; overflow: hidden; border-radius: 999px; background: var(--bl-hover); }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--bl-accent); }
 .admin-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 16px; }
 .admin-filter .field { flex: 1 1 170px; }
 .status-form { display: flex; gap: 6px; }
-.status-form select { min-height: 38px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+.status-form select { min-height: 38px; padding: 5px 8px; border: 1px solid var(--bl-border-strong); border-radius: 8px; background: var(--bl-surface); color: var(--bl-heading); }
 .admin-tables .table-stack td { overflow-wrap: anywhere; }
 .admin-tables a[href^="tel:"] { white-space: nowrap; }
 @media (min-width: 1025px) { .admin-tables td[data-label="Contact"], .admin-tables td[data-label="Patient"] { min-width: 132px; } }
@@ -27,7 +27,7 @@ $sections = [
 ];
 $isOverview = $activeSection === 'overview';
 $requestTotal = array_sum($statusCounts);
-$statusColors = ['Open' => '#c8102e', 'In Progress' => '#d97706', 'Fulfilled' => '#059669', 'Cancelled' => '#94a3b8'];
+$statusColors = ['Open' => 'var(--bl-accent)', 'In Progress' => '#d97706', 'Fulfilled' => '#059669', 'Cancelled' => '#94a3b8'];
 $actionUrl = 'index.php?page=admin&amp;section=';
 ?>
 

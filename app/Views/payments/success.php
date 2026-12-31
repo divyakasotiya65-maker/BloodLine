@@ -4,7 +4,7 @@
     <section class="card" style="border-top:4px solid #059669;text-align:center;">
         <h1 style="font-size:25px;">Thank you, <?php echo BaseController::e($payment['payer_name']); ?>!</h1>
         <p class="muted">Razorpay confirmed your voluntary contribution.</p>
-        <div style="margin:14px 0 4px;color:#047857;font-size:32px;font-weight:800;"><?php echo BaseController::e(Payment::formatAmount((int)$payment['amount_paise'])); ?></div>
+        <div style="margin:14px 0 4px;color:var(--bl-ok-strong);font-size:32px;font-weight:800;"><?php echo BaseController::e(Payment::formatAmount((int)$payment['amount_paise'])); ?></div>
         <p class="muted">Receipt <?php echo BaseController::e(Payment::receiptNumber($payment)); ?></p>
         <?php if ($payment['mode'] === 'test'): ?>
             <div style="margin-top:16px;text-align:left;"><?php echo Ui::alert('warning', 'Test payment: no real money was taken.'); ?></div>

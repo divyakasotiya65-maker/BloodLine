@@ -4,7 +4,7 @@ $pageTitle = 'Login | BloodLine';
 $activePage = 'login';
 $extraCss = <<<'CSS'
 .auth-main { flex: 1; display: grid; place-items: center; padding: 28px 16px; }
-.auth-card { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); width: min(980px, 100%); overflow: hidden; border: 1px solid var(--bl-border); border-radius: 20px; background: #fff; box-shadow: 0 24px 70px rgba(20, 35, 53, 0.12); }
+.auth-card { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); width: min(980px, 100%); overflow: hidden; border: 1px solid var(--bl-border); border-radius: 20px; background: var(--bl-surface); box-shadow: 0 24px 70px rgba(20, 35, 53, 0.12); }
 .auth-visual { position: relative; display: flex; align-items: flex-end; padding: 36px; background: var(--bl-navy); color: #fff; }
 .auth-visual::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20, 35, 53, 0.1) 10%, rgba(20, 35, 53, 0.94) 100%); }
 .auth-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -14,18 +14,18 @@ $extraCss = <<<'CSS'
 .auth-panel { padding: 38px clamp(20px, 5vw, 50px); }
 .auth-panel h2 { font-size: 26px; }
 .auth-tabs, .auth-roles { display: grid; gap: 6px; margin-bottom: 18px; }
-.auth-tabs { grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 11px; background: #eef2f6; }
+.auth-tabs { grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 11px; background: var(--bl-grey-chip); }
 .auth-roles { grid-template-columns: repeat(3, 1fr); margin-top: 7px; }
 .auth-tabs button, .auth-roles button { min-height: 44px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--bl-muted); font-size: 14.5px; font-weight: 700; cursor: pointer; }
-.auth-tabs button[aria-selected="true"] { background: #fff; color: var(--bl-navy); box-shadow: 0 2px 7px rgba(20, 35, 53, 0.12); }
-.auth-roles button { border-color: #cbd5e1; background: #fff; }
-.auth-roles button[aria-pressed="true"] { border-color: var(--bl-red); background: var(--bl-red-soft); color: var(--bl-red-dark); box-shadow: inset 0 0 0 1px var(--bl-red); }
+.auth-tabs button[aria-selected="true"] { background: var(--bl-raised); color: var(--bl-heading); box-shadow: 0 2px 7px rgba(20, 35, 53, 0.12); }
+.auth-roles button { border-color: var(--bl-border-strong); background: var(--bl-surface); }
+.auth-roles button[aria-pressed="true"] { border-color: var(--bl-accent); background: var(--bl-red-soft); color: var(--bl-accent-strong); box-shadow: inset 0 0 0 1px var(--bl-accent); }
 .auth-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin: -4px 0 16px; font-size: 13.5px; }
 .auth-option { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--bl-border); border-radius: 12px; }
 .auth-option + .auth-option { margin-top: 12px; }
-.auth-option:hover { border-color: var(--bl-red); background: var(--bl-red-soft); }
-.auth-option .icon { color: var(--bl-red); }
-.auth-option strong { display: block; color: var(--bl-navy); }
+.auth-option:hover { border-color: var(--bl-accent); background: var(--bl-red-soft); }
+.auth-option .icon { color: var(--bl-accent); }
+.auth-option strong { display: block; color: var(--bl-heading); }
 .auth-option span { color: var(--bl-muted); font-size: 13.5px; }
 @media (max-width: 780px) {
     .auth-main { padding: 16px 14px; }
