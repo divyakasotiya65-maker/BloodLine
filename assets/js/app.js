@@ -1,4 +1,4 @@
-/** Shared behaviour: the light / dark theme, the side menu, "are you sure" questions, and protection against double submits. */
+/** Shared behaviour: the light / dark theme, the side menu, dropdown menus, "are you sure" questions, and protection against double submits. */
 (function () {
     'use strict';
 
@@ -64,6 +64,42 @@
             }
         });
     }
+
+    // <details data-dropdown> opens and closes without a script. This adds what people expect from a menu.
+    document.querySelectorAll('[data-dropdown]').forEach(function (menu) {
+        var button = menu.querySelector('summary');
+        var items = Array.from(menu.querySelectorAll('a, button'));
+        var close = function () { menu.open = false; };
+
+        items.forEach(function (item) { item.addEventListener('click', close); });
+        document.addEventListener('pointerdown', function (event) {
+            if (!menu.contains(event.target)) {
+                close();
+            }
+        });
+        menu.addEventListener('focusout', function (event) {
+            if (event.relatedTarget && !menu.contains(event.relatedTarget)) {
+                close();
+            }
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && menu.open) {
+                close();
+                button.focus();
+            }
+        });
+        menu.addEventListener('keydown', function (event) {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+                return;
+            }
+            event.preventDefault();
+            menu.open = true;
+            var step = event.key === 'ArrowDown' ? 1 : -1;
+            var current = items.indexOf(document.activeElement);
+            var next = current < 0 ? (step > 0 ? 0 : items.length - 1) : (current + step + items.length) % items.length;
+            items[next].focus();
+        });
+    });
 
     document.addEventListener('submit', function (event) {
         var form = event.target;

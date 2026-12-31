@@ -1,4 +1,19 @@
 <?php
+$extraCss = <<<'CSS'
+.dash-shell { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.profile-bar { display: flex; align-items: center; gap: 12px; padding: 13px 18px; }
+.profile-bar > div:not(.blood-badge) { min-width: 0; max-width: 560px; }
+.profile-bar strong { display: block; overflow-wrap: anywhere; color: var(--bl-heading); line-height: 1.3; }
+.profile-bar small { color: var(--bl-subtle); font-size: 13px; }
+.dropdown { position: relative; flex-shrink: 0; margin-left: 4px; }
+.dropdown summary { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--bl-border-strong); border-radius: 10px; background: var(--bl-surface-2); color: var(--bl-heading); list-style: none; cursor: pointer; }
+.dropdown summary::-webkit-details-marker { display: none; }
+.dropdown summary:hover, .dropdown[open] summary { border-color: var(--bl-accent); color: var(--bl-accent); }
+.dropdown .menu-list { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 236px; padding: 8px; border: 1px solid var(--bl-border-strong); border-radius: 12px; background: var(--bl-surface); box-shadow: 0 16px 38px rgba(10, 20, 35, 0.22); animation: dropdown-in 0.16s ease-out; }
+@keyframes dropdown-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 960px) { .dropdown { margin-left: auto; } .dropdown .menu-list { right: 0; left: auto; } }
+@media (max-width: 720px) { .profile-bar { padding: 11px 14px; } }
+CSS;
 require __DIR__ . '/../layouts/header.php';
 $sections = [
     'overview' => ['Overview', 'dashboard'],
@@ -11,25 +26,26 @@ $activeRequests = count(array_filter($myRequests, [BloodRequest::class, 'isActiv
 
 <main class="page" id="main">
     <div class="dash-shell">
-        <aside class="dash-sidebar" aria-label="Donor dashboard">
-            <div class="dash-user">
-                <div class="blood-badge"><?php echo BaseController::e($donor['blood_group']); ?></div>
-                <div>
-                    <strong><?php echo BaseController::e($donor['name']); ?></strong>
-                    <small><?php echo BaseController::e($donor['phone']); ?></small>
-                </div>
+        <aside class="card profile-bar" aria-label="Donor dashboard">
+            <div class="blood-badge"><?php echo BaseController::e($donor['blood_group']); ?></div>
+            <div>
+                <strong><?php echo BaseController::e($donor['name']); ?></strong>
+                <small><?php echo BaseController::e($donor['phone']); ?></small>
             </div>
-            <nav class="menu-list">
-                <?php foreach ($sections as $key => [$label, $icon]): ?>
-                    <a href="index.php?page=dashboard&amp;section=<?php echo $key; ?>"<?php echo $activeSection === $key ? ' class="active" aria-current="page"' : ''; ?>><?php echo Ui::icon($icon), $label; ?></a>
-                <?php endforeach; ?>
-                <a href="index.php?page=requests&amp;view=mine"><?php echo Ui::icon('drop'); ?>My Requests<?php echo $activeRequests ? '<span class="menu-count">' . $activeRequests . '</span>' : ''; ?></a>
-                <form method="POST" action="index.php?page=portal">
-                    <?php echo BaseController::csrfField(); ?>
-                    <input type="hidden" name="action" value="logout">
-                    <button type="submit"><?php echo Ui::icon('logout'); ?>Logout</button>
-                </form>
-            </nav>
+            <details class="dropdown" data-dropdown>
+                <summary aria-label="Dashboard menu" title="Dashboard menu"><?php echo Ui::icon('more', 20); ?></summary>
+                <nav class="menu-list" aria-label="Dashboard pages">
+                    <?php foreach ($sections as $key => [$label, $icon]): ?>
+                        <a href="index.php?page=dashboard&amp;section=<?php echo $key; ?>"<?php echo $activeSection === $key ? ' class="active" aria-current="page"' : ''; ?>><?php echo Ui::icon($icon), $label; ?></a>
+                    <?php endforeach; ?>
+                    <a href="index.php?page=requests&amp;view=mine"><?php echo Ui::icon('drop'); ?>My Requests<?php echo $activeRequests ? '<span class="menu-count">' . $activeRequests . '</span>' : ''; ?></a>
+                    <form method="POST" action="index.php?page=portal">
+                        <?php echo BaseController::csrfField(); ?>
+                        <input type="hidden" name="action" value="logout">
+                        <button type="submit"><?php echo Ui::icon('logout'); ?>Logout</button>
+                    </form>
+                </nav>
+            </details>
         </aside>
 
         <div class="dash-main">

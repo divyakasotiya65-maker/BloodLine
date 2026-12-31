@@ -11,6 +11,7 @@ Blood is never sold. Donor search, donor contacts, and blood requests are always
 - `app/Views/auth.php` is the shared login and sign-up page for donors, hospitals, and administrators.
 - `app/Views/Ui.php` holds the shared page parts: messages, badges, banners, icons, and page numbers. `assets/css/layout.css` holds the shared styles.
 - `app/Views/layouts/header.php` holds the header and the side menu. `$mainMenu` is the list of pages for guests, donors, hospitals, and administrators. On desktop the closed menu is a rail of icons; on phones and tablets it is hidden until the menu button is pressed.
+- The donor dashboard keeps its menu in a dropdown next to the donor's name. Any `<details data-dropdown>` gets the same behaviour from `assets/js/app.js`: it closes on an outside click, on Escape, and after a choice.
 - **Light and dark theme:** every colour is a variable at the top of `assets/css/layout.css`; the dark theme changes only the values. Use these variables in new pages instead of fixed colours. `app/Views/layouts/theme_head.php` sets the theme before the page is drawn: the saved choice, or the device setting on a first visit. Emails and printed pages are always light.
 - `app/Models/BloodCompatibility.php` holds the red cell matching rules.
 - `app/Services/BrevoMailer.php` sends email. `app/Services/RazorpayClient.php` calls the Razorpay API.
