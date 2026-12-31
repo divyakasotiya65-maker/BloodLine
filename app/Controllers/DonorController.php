@@ -311,87 +311,18 @@ class DonorController extends BaseController
 
     public function forgotPassword(): void
     {
-        $message = '';
-        $messageType = '';
-        $identifier = '';
-        $sentIdentifier = '';
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $identifier = trim($_POST['identifier'] ?? '');
-            if (!self::verifyCsrf()) {
-                $message = 'This page has expired. Please try again.';
-                $messageType = 'error';
-            } else {
-                $wait = $this->limiter->hit('reset-request', self::clientIp(), 20, 3600);
-                $res = $wait !== null
-                    ? ['ok' => false, 'message' => RateLimiter::waitMessage($wait)]
-                    : $this->passwordResetModel->requestReset($identifier, self::resetBaseUrl());
-                $message = $res['message'];
-                $messageType = $res['ok'] ? 'success' : 'error';
-                if ($res['ok']) {
-                    $sentIdentifier = $identifier;
-                }
-            }
-        }
-
         $this->render('donors/forgot_password', [
-            'pageTitle'      => 'Forgot Donor PIN / Password | BloodLine',
-            'activePage'     => 'forgot-password',
-            'message'        => $message,
-            'messageType'    => $messageType,
-            'identifier'     => $identifier,
-            'sentIdentifier' => $sentIdentifier,
-        ]);
+            'pageTitle'  => 'Forgot Donor PIN / Password | BloodLine',
+            'activePage' => 'forgot-password',
+        ] + self::handleForgotPassword($this->passwordResetModel, $this->limiter, self::resetBaseUrl()));
     }
 
     public function resetPassword(): void
     {
-        $token = trim((string)($_GET['token'] ?? $_POST['token'] ?? ''));
-        $identifier = trim((string)($_GET['identifier'] ?? $_POST['identifier'] ?? ''));
-        $message = '';
-        $messageType = '';
-        $resetComplete = false;
-        $tokenDonor = null;
-
-        if ($token !== '') {
-            $tokenDonor = $this->passwordResetModel->validateToken($token);
-            if (!$tokenDonor && $_SERVER['REQUEST_METHOD'] !== 'POST') {
-                $message = 'This password reset link is invalid or has expired. Please request a new reset email.';
-                $messageType = 'error';
-            }
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (!self::verifyCsrf()) {
-                $message = 'This page has expired. Please try again.';
-                $messageType = 'error';
-            } else {
-                $newPassword = $_POST['new_password'] ?? '';
-                $confirmPassword = $_POST['confirm_password'] ?? '';
-
-                if ($token !== '') {
-                    $res = $this->passwordResetModel->resetByToken($token, $newPassword, $confirmPassword);
-                } else {
-                    $otp = $_POST['otp'] ?? '';
-                    $res = $this->passwordResetModel->resetByOtp($identifier, $otp, $newPassword, $confirmPassword);
-                }
-
-                $message = $res['message'];
-                $messageType = $res['ok'] ? 'success' : 'error';
-                $resetComplete = $res['ok'];
-            }
-        }
-
         $this->render('donors/reset_password', [
-            'pageTitle'     => 'Reset Donor PIN / Password | BloodLine',
-            'activePage'    => 'portal',
-            'message'       => $message,
-            'messageType'   => $messageType,
-            'token'         => $token,
-            'tokenDonor'    => $tokenDonor,
-            'identifier'    => $identifier,
-            'resetComplete' => $resetComplete,
-        ]);
+            'pageTitle'  => 'Reset Donor PIN / Password | BloodLine',
+            'activePage' => 'reset-password',
+        ] + self::handleResetPassword($this->passwordResetModel));
     }
 
     private static function resetBaseUrl(): string

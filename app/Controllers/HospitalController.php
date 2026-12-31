@@ -9,12 +9,14 @@ class HospitalController extends BaseController
     private Hospital $hospitalModel;
     private BloodRequest $requestModel;
     private RateLimiter $limiter;
+    private PasswordReset $passwordResetModel;
 
     public function __construct(mysqli $conn)
     {
         $this->hospitalModel = new Hospital($conn);
         $this->requestModel = new BloodRequest($conn);
         $this->limiter = new RateLimiter($conn);
+        $this->passwordResetModel = new PasswordReset($conn, 'hospital');
     }
 
     /** The public list of registered hospitals. Blocked hospitals never appear. */
@@ -124,6 +126,23 @@ class HospitalController extends BaseController
             'messageType' => 'error',
             'email' => $email,
         ]);
+    }
+
+    public function forgotPassword(): void
+    {
+        $resetUrl = self::appUrl() . '?page=hospital-reset-password';
+        $this->render('hospitals/forgot_password', [
+            'pageTitle' => 'Forgot Hospital Password | BloodLine',
+            'activePage' => 'hospital-forgot-password',
+        ] + self::handleForgotPassword($this->passwordResetModel, $this->limiter, $resetUrl));
+    }
+
+    public function resetPassword(): void
+    {
+        $this->render('hospitals/reset_password', [
+            'pageTitle' => 'Set a New Hospital Password | BloodLine',
+            'activePage' => 'hospital-reset-password',
+        ] + self::handleResetPassword($this->passwordResetModel));
     }
 
     /** index.php lets only signed-in hospitals that are not blocked reach this page. */

@@ -21,7 +21,7 @@
         </form>
         <div class="card-foot">
             <span>No account yet? <a class="text-link" href="index.php?page=hospital-register">Register a hospital</a></span>
-            <a class="text-link" href="index.php?page=contact">Need help?</a>
+            <a class="text-link" href="index.php?page=hospital-forgot-password">Forgot password?</a>
         </div>
     </section>
 </main>

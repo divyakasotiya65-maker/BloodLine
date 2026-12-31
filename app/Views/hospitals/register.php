@@ -50,6 +50,7 @@ echo Ui::banner('Hospital sign up', 'Register Your Hospital', 'You are logged in
 
         <div class="card-foot">
             <span>Already registered? <a class="text-link" href="index.php?page=hospital-login">Hospital login</a></span>
+            <a class="text-link" href="index.php?page=hospital-forgot-password">Forgot password?</a>
         </div>
     </section>
 </main>

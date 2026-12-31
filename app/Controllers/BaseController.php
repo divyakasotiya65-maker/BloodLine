@@ -207,6 +207,60 @@ class BaseController
         self::redirect('index.php');
     }
 
+    /** The "forgot password" form of donors and hospitals. Returns the data for the view. */
+    protected static function handleForgotPassword(PasswordReset $resets, RateLimiter $limiter, string $resetUrl): array
+    {
+        $data = ['message' => '', 'messageType' => '', 'identifier' => '', 'sentIdentifier' => ''];
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return $data;
+        }
+
+        $data['identifier'] = trim($_POST['identifier'] ?? '');
+        $result = ['ok' => false, 'message' => 'This page has expired. Please try again.'];
+        if (self::verifyCsrf()) {
+            $wait = $limiter->hit('reset-request', self::clientIp(), 20, 3600);
+            $result = $wait !== null
+                ? ['ok' => false, 'message' => RateLimiter::waitMessage($wait)]
+                : $resets->requestReset($data['identifier'], $resetUrl);
+        }
+        $data['message'] = $result['message'];
+        $data['messageType'] = $result['ok'] ? 'success' : 'error';
+        $data['sentIdentifier'] = $result['ok'] ? $data['identifier'] : '';
+        return $data;
+    }
+
+    /** The "set a new password" form, opened from the emailed link or with the emailed code. */
+    protected static function handleResetPassword(PasswordReset $resets): array
+    {
+        $token = trim((string)($_GET['token'] ?? $_POST['token'] ?? ''));
+        $data = [
+            'message' => '',
+            'messageType' => '',
+            'token' => $token,
+            'tokenAccount' => $token !== '' ? $resets->validateToken($token) : null,
+            'identifier' => trim((string)($_GET['identifier'] ?? $_POST['identifier'] ?? '')),
+            'resetComplete' => false,
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $result = ['ok' => false, 'message' => 'This page has expired. Please try again.'];
+            if (self::verifyCsrf()) {
+                $new = $_POST['new_password'] ?? '';
+                $confirm = $_POST['confirm_password'] ?? '';
+                $result = $token !== ''
+                    ? $resets->resetByToken($token, $new, $confirm)
+                    : $resets->resetByOtp($data['identifier'], $_POST['otp'] ?? '', $new, $confirm);
+            }
+            $data['message'] = $result['message'];
+            $data['messageType'] = $result['ok'] ? 'success' : 'error';
+            $data['resetComplete'] = $result['ok'];
+        } elseif ($token !== '' && !$data['tokenAccount']) {
+            $data['message'] = 'This password reset link is invalid or has expired. Please request a new reset email.';
+            $data['messageType'] = 'error';
+        }
+        return $data;
+    }
+
     protected function render(string $viewPath, array $data = []): void
     {
         self::ensureSession();

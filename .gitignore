@@ -37,3 +37,4 @@ Thumbs.db
 !/app/security_payments_migration.sql
 !/app/utf8mb4_migration.sql
 !/app/hospital_access_request_status_migration.sql
+!/app/hospital_password_reset_migration.sql

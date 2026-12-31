@@ -25,7 +25,7 @@
             <a class="text-link" href="index.php">Back to login</a>
             <a class="text-link" href="index.php?page=reset-password">I already have a code</a>
         </div>
-        <p class="hint" style="margin-top:14px;">No email on your account, or is this a hospital account? <a class="text-link" href="index.php?page=contact">Contact us</a>.</p>
+        <p class="hint" style="margin-top:14px;">No email on your account? <a class="text-link" href="index.php?page=contact">Contact us</a>. Hospital account? <a class="text-link" href="index.php?page=hospital-forgot-password">Reset your hospital password</a>.</p>
     </section>
 </main>
 

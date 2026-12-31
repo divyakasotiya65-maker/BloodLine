@@ -86,6 +86,8 @@ $routes = [
     'hospital-register'  => [HospitalController::class, 'register'],
     'hospital-login'     => [HospitalController::class, 'login'],
     'hospital-dashboard' => [HospitalController::class, 'dashboard'],
+    'hospital-forgot-password' => [HospitalController::class, 'forgotPassword'],
+    'hospital-reset-password'  => [HospitalController::class, 'resetPassword'],
     'support'            => [PaymentController::class, 'support'],
     'payment-order'      => [PaymentController::class, 'createOrder'],
     'payment-verify'     => [PaymentController::class, 'verify'],
@@ -97,7 +99,7 @@ $routes = [
 $publicPages = [
     'home', 'about', 'contact', 'privacy', 'compatibility', 'hospitals',
     'portal', 'register', 'setup-pin', 'forgot-password', 'reset-password',
-    'hospital-register', 'hospital-login', 'admin',
+    'hospital-register', 'hospital-login', 'hospital-forgot-password', 'hospital-reset-password', 'admin',
     'support', 'payment-order', 'payment-verify', 'payment-result', 'payment-receipt',
 ];
 

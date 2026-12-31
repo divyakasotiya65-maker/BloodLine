@@ -99,7 +99,7 @@ require __DIR__ . '/layouts/header.php';
                         <label for="hospital-password">Password</label>
                         <input id="hospital-password" name="password" type="password" autocomplete="current-password" required>
                     </div>
-                    <div class="auth-meta"><span class="muted">Forgot your password? <a class="text-link" href="index.php?page=contact">Contact us</a></span></div>
+                    <div class="auth-meta"><a class="text-link" href="index.php?page=hospital-forgot-password">Forgot password?</a></div>
                     <button class="btn btn-red btn-block" type="submit">Login as Hospital</button>
                 </form>
 

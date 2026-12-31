@@ -8,6 +8,7 @@ $currentRole = BaseController::currentRole();
 // Login, sign-up, and recovery pages have no menu, so that nothing distracts from the form.
 $isPlainLayout = $currentRole === 'guest' && in_array($activePage, [
     'login', 'portal', 'register', 'setup-pin', 'forgot-password', 'reset-password', 'admin', 'hospital-register', 'hospital-login',
+    'hospital-forgot-password', 'hospital-reset-password',
 ], true);
 $dashboardUrl = BaseController::dashboardUrl();
 $profileName = [

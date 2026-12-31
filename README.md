@@ -60,8 +60,9 @@ Import in this order:
 3. `app/security_payments_migration.sql`: attempt limits, PIN approvals, payments, donor-owned requests, and any older table or column that is missing.
 4. `app/utf8mb4_migration.sql`: converts older `latin1` tables to `utf8mb4_unicode_ci`, so names can be saved in Gujarati, Hindi, and other scripts. Tables that are already converted are skipped.
 5. `app/hospital_access_request_status_migration.sql`: hospital blocking and the In Progress and Cancelled request statuses. Hospitals that were rejected under the old rules become blocked, once, so that they do not gain access.
+6. `app/hospital_password_reset_migration.sql`: the table for hospital password reset codes.
 
-Migrations 2 and 3 only add tables, columns, and indexes. Migration 4 changes how text is stored, not what it says. Migration 5 adds columns and status values and blocks the rejected hospitals. None of them delete rows, and running them twice is safe. Always export a backup before changing a live database.
+Migrations 2 and 3 only add tables, columns, and indexes. Migration 4 changes how text is stored, not what it says. Migration 5 adds columns and status values and blocks the rejected hospitals. Migration 6 adds one table. None of them delete rows, and running them twice is safe. Always export a backup before changing a live database.
 
 The PHP code never creates or changes tables. Run the migrations before uploading new code, or pages that need the new tables show an error.
 
@@ -102,7 +103,8 @@ INSERT INTO admins (username, password_hash) VALUES ('admin', 'PASTE_THE_HASH_HE
 - **After sign-up:** donors and hospitals are logged in with a new session ID. Mobile numbers and emails are not checked at sign-up.
 - **Other limits per hour:** 10 contact messages per IP address, 20 blood requests per donor, 40 per hospital.
 - **Changing a login:** the current PIN or password is needed to change the PIN, password, mobile number, or email.
-- **Email codes:** valid for 15 minutes, 5 wrong attempts per donor in 15 minutes, at most 5 emails per donor per hour.
+- **Forgot password:** donors and hospitals get a 6-digit code and a link by email. Both are valid for 15 minutes and work once. Limits: 5 wrong codes per account in 15 minutes, 5 emails per account per hour. The page gives the same answer whether or not the account exists. Blocked hospitals get no email.
+- **Administrators** have no email reset. Replace the hash in the `admins` table as described in [First administrator](#first-administrator).
 - **Donors without a PIN:** use "Set up your PIN". If an email is saved, the code goes there. If not, the request appears under Admin > PIN Approvals. Call the registered number before approving.
 - **Changing a request's status:** only the donor or hospital that created a request, or an administrator.
 - **Donor phone numbers:** read from the database only for signed-in users.
@@ -146,5 +148,5 @@ The workflow needs these GitHub Actions secrets: `FTP_SERVER`, `FTP_USERNAME`, `
 2. Donor, hospital, and admin logins open the right pages, and logout returns to the login page.
 3. A new hospital reaches its dashboard straight after sign-up and appears in the directory as Registered. After **Block** it cannot log in and disappears; after **Unblock** it is back.
 4. A donor can change the status of only their own request.
-5. "Forgot Password?" sends an email whose link points to your site.
+5. "Forgot password" on the donor and hospital login forms sends an email whose link points to your site.
 6. A Razorpay test payment reaches the success page and appears in Admin > Contributions.

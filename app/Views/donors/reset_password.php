@@ -8,7 +8,7 @@
             <h1 style="font-size:23px;">New PIN Saved</h1>
             <p class="card-sub">You can log in with your new PIN / Password now.</p>
             <a href="index.php" class="btn btn-red btn-block">Go to Login</a>
-        <?php elseif ($token !== '' && !$tokenDonor): ?>
+        <?php elseif ($token !== '' && !$tokenAccount): ?>
             <h1 style="font-size:23px;">This Link No Longer Works</h1>
             <p class="card-sub">Reset links work once and expire after 15 minutes.</p>
             <a href="index.php?page=forgot-password" class="btn btn-red btn-block">Get a New Email</a>
@@ -16,7 +16,7 @@
             <h1 style="font-size:23px;">Set a New PIN / Password</h1>
             <p class="card-sub">
                 <?php if ($token !== ''): ?>
-                    For <strong><?php echo BaseController::e($tokenDonor['name']); ?></strong>, mobile number ending in <?php echo BaseController::e(substr($tokenDonor['phone'], -4)); ?>.
+                    For <strong><?php echo BaseController::e($tokenAccount['name']); ?></strong>, mobile number ending in <?php echo BaseController::e(substr($tokenAccount['phone'], -4)); ?>.
                 <?php else: ?>
                     Enter the 6-digit code from the email.
                 <?php endif; ?>

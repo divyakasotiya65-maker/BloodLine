@@ -24,17 +24,22 @@ class BrevoMailer
     }
 
     /**
-     * Send a donor password/PIN reset email containing both an OTP code and a reset link.
+     * Send a password reset email containing both a 6-digit code and a reset link.
      *
+     * @param string $role 'donor' or 'hospital'
      * @return array{ok: bool, message: string}
      */
     public static function sendPasswordResetEmail(
         string $toEmail,
         string $toName,
         string $otpCode,
-        string $resetUrl
+        string $resetUrl,
+        string $role = 'donor'
     ): array {
-        $subject = 'BloodLine - Reset Your Donor PIN / Password';
+        $words = $role === 'hospital'
+            ? ['title' => 'Reset Your Hospital Password', 'account' => 'hospital account password', 'button' => 'Reset Password', 'secret' => 'password']
+            : ['title' => 'Reset Your Donor PIN / Password', 'account' => 'Donor Portal PIN / Password', 'button' => 'Reset PIN / Password', 'secret' => 'PIN'];
+        $subject = 'BloodLine - ' . $words['title'];
         $safeName = htmlspecialchars($toName, ENT_QUOTES, 'UTF-8');
         $safeOtp = htmlspecialchars($otpCode, ENT_QUOTES, 'UTF-8');
         $safeUrl = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
@@ -44,7 +49,7 @@ class BrevoMailer
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Reset Your BloodLine PIN</title>
+<title>{$words['title']}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#fff6f7;font-family:Arial,Helvetica,sans-serif;color:#17263a;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:28px 16px;">
@@ -59,12 +64,12 @@ class BrevoMailer
           </tr>
           <tr>
             <td style="padding:26px;">
-              <h2 style="margin:0 0 10px;font-size:20px;color:#17263a;">Reset Your Donor PIN / Password</h2>
+              <h2 style="margin:0 0 10px;font-size:20px;color:#17263a;">{$words['title']}</h2>
               <p style="margin:0 0 14px;font-size:14.5px;line-height:1.55;color:#3c4a5e;">
                 Hello {$safeName},
               </p>
               <p style="margin:0 0 18px;font-size:14.5px;line-height:1.55;color:#3c4a5e;">
-                We received a request to reset your BloodLine Donor Portal PIN / Password. Use the 6-digit verification code below or click the reset button. This request expires in <strong>15 minutes</strong>.
+                We received a request to reset your BloodLine {$words['account']}. Use the 6-digit verification code below or click the reset button. This request expires in <strong>15 minutes</strong>.
               </p>
               <div style="background:#fff2f3;border:1px dashed #e50922;border-radius:10px;padding:16px;text-align:center;margin:0 0 20px;">
                 <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#8f1423;font-weight:700;margin-bottom:6px;">Your 6-Digit Reset Code</div>
@@ -72,7 +77,7 @@ class BrevoMailer
               </div>
               <p style="text-align:center;margin:0 0 22px;">
                 <a href="{$safeUrl}" style="display:inline-block;background:#e50922;color:#ffffff;text-decoration:none;font-weight:700;font-size:14.5px;padding:12px 24px;border-radius:8px;">
-                  Reset PIN / Password
+                  {$words['button']}
                 </a>
               </p>
               <p style="margin:0 0 8px;font-size:12.5px;line-height:1.5;color:#647183;">
@@ -82,7 +87,7 @@ class BrevoMailer
                 {$safeUrl}
               </p>
               <p style="margin:0;font-size:12.5px;line-height:1.5;color:#647183;border-top:1px solid #f0dfe1;padding-top:14px;">
-                If you did not request a password reset, you can safely ignore this email. Your existing PIN will remain unchanged.
+                If you did not request a password reset, you can safely ignore this email. Your existing {$words['secret']} will remain unchanged.
               </p>
             </td>
           </tr>
@@ -95,7 +100,7 @@ class BrevoMailer
 HTML;
 
         $textContent = "Hello {$toName},\n\n"
-            . "We received a request to reset your BloodLine Donor Portal PIN / Password.\n"
+            . "We received a request to reset your BloodLine {$words['account']}.\n"
             . "Your 6-digit reset code is: {$otpCode}\n"
             . "Or open this link: {$resetUrl}\n\n"
             . "This code and link expire in 15 minutes. If you did not request this, please ignore this email.\n";

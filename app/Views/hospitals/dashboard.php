@@ -79,6 +79,7 @@ $activeCount = ($statusCounts['Open'] ?? 0) + ($statusCounts['In Progress'] ?? 0
                             <div class="field full" data-current-box>
                                 <label for="current_password">Current password *</label>
                                 <input id="current_password" name="current_password" type="password" autocomplete="current-password">
+                                <span class="hint"><a class="text-link" href="index.php?page=hospital-forgot-password">Forgot your current password?</a></span>
                             </div>
                         </div>
                         <div class="form-actions"><button type="submit" class="btn btn-red">Save Profile</button></div>
