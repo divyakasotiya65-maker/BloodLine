@@ -9,6 +9,8 @@ Blood is never sold. Donor search, donor contacts, and blood requests are always
 - `index.php` is the front controller. It loads the configuration, checks page access, and routes to a controller.
 - `app/Controllers/`, `app/Models/`, `app/Views/` hold the application layers.
 - `app/Views/auth.php` is the shared login and sign-up page for donors, hospitals, and administrators.
+- `app/Views/Ui.php` holds the shared page parts: messages, badges, banners, icons, and page numbers. `assets/css/layout.css` holds the shared styles.
+- `app/Models/BloodCompatibility.php` holds the red cell matching rules.
 - `app/Services/BrevoMailer.php` sends email. `app/Services/RazorpayClient.php` calls the Razorpay API.
 - `assets/` and `images/` hold styles, scripts, and photos.
 - `config/*.example.php` are templates. The real `config/*.php` files are never committed.
@@ -18,10 +20,25 @@ Blood is never sold. Donor search, donor contacts, and blood requests are always
 
 | Role | Can do |
 | --- | --- |
-| Guest | Log in, sign up, view the verified hospital directory, contribute money |
-| Donor | Search donors with phone numbers, post blood requests, close their own requests, manage profile and donation history |
-| Hospital | After admin verification: create, view, and close its own requests, edit its profile |
-| Admin | Manage donors and requests, verify hospitals, approve PIN requests, review inquiries, view contributions |
+| Guest | Log in, sign up, view the registered hospital directory, blood compatibility help, About, Contact, and Privacy pages, contribute money |
+| Donor | Search donors with phone numbers, post blood requests, change the status of their own requests, manage profile and donation history |
+| Hospital | Straight after sign-up: search donors, create requests, change the status of its own requests, edit its profile |
+| Admin | Manage donors and requests, mark hospitals as verified, block and unblock hospitals, approve PIN requests, review inquiries, view contributions |
+
+### Registered, verified, and blocked hospitals
+
+- **Registered:** every hospital, from the moment it signs up. It can log in and appears under Registered Hospitals.
+- **Verified by admin:** a badge that appears only after an administrator checks the hospital and presses **Mark verified** in Admin > Hospitals. Nothing else adds it.
+- **Blocked:** an administrator pressed **Block**. The hospital is logged out, cannot log in, and disappears from the directory together with its requests. Its data is kept, and **Unblock** brings everything back.
+
+### Request status
+
+| Status | Meaning | On the request board |
+| --- | --- | --- |
+| Open | Looking for donors | Yes |
+| In Progress | A donor was found, the donation is still to come | Yes |
+| Fulfilled | The patient received the blood | No |
+| Cancelled | The blood is no longer needed | No |
 
 ## Local setup (XAMPP)
 
@@ -32,7 +49,7 @@ Blood is never sold. Donor search, donor contacts, and blood requests are always
 5. Create an administrator as described in [First administrator](#first-administrator).
 6. Open the project folder in a browser, for example `http://localhost/BloodLine/`.
 
-InfinityFree databases only accept connections from InfinityFree. A `config/database.php` with InfinityFree credentials therefore does not work on your own computer: use local XAMPP credentials there and keep the InfinityFree version on the host.
+InfinityFree databases only accept connections from InfinityFree, so a `config/database.php` with InfinityFree credentials does not work on your own computer. Put the XAMPP connection in `config/database.local.php` instead, in the same format. It is used only when the site is opened on your own computer, it is ignored by git, and it is never uploaded.
 
 ## Database
 
@@ -42,12 +59,13 @@ Import in this order:
 2. `app/hospital_management_migration.sql`: hospitals and hospital-owned requests.
 3. `app/security_payments_migration.sql`: attempt limits, PIN approvals, payments, donor-owned requests, and any older table or column that is missing.
 4. `app/utf8mb4_migration.sql`: converts older `latin1` tables to `utf8mb4_unicode_ci`, so names can be saved in Gujarati, Hindi, and other scripts. Tables that are already converted are skipped.
+5. `app/hospital_access_request_status_migration.sql`: hospital blocking and the In Progress and Cancelled request statuses. Hospitals that were rejected under the old rules become blocked, once, so that they do not gain access.
 
-Migrations 2 and 3 only add tables, columns, and indexes. Migration 4 changes how text is stored, not what it says. None of them delete rows, and running them twice is safe. Always export a backup before changing a live database.
+Migrations 2 and 3 only add tables, columns, and indexes. Migration 4 changes how text is stored, not what it says. Migration 5 adds columns and status values and blocks the rejected hospitals. None of them delete rows, and running them twice is safe. Always export a backup before changing a live database.
 
 The PHP code never creates or changes tables. Run the migrations before uploading new code, or pages that need the new tables show an error.
 
-Requests created before the third migration have no recorded owner, so only an administrator can close them.
+Requests created before the third migration have no recorded owner, so only an administrator can change their status.
 
 ## Configuration
 
@@ -56,6 +74,7 @@ Copy each template, remove `.example` from the name, and fill in the values:
 | File | Purpose | Required |
 | --- | --- | --- |
 | `config/database.php` | Database host, user, password, name | Yes |
+| `config/database.local.php` | The same for XAMPP. Used only on your own computer | Only if `config/database.php` holds the live credentials |
 | `config/brevo.php` | Brevo API key and verified sender for email codes | Yes; email stays off until a real key is entered |
 | `config/app.php` | `APP_URL` (used in emailed links) and `APP_DEBUG` | Recommended |
 | `config/razorpay.php` | Razorpay mode and keys | Only for contributions |
@@ -79,9 +98,13 @@ INSERT INTO admins (username, password_hash) VALUES ('admin', 'PASTE_THE_HASH_HE
 ## Security behaviour
 
 - **Login limits:** 5 attempts per account and 50 per IP address in 15 minutes. A successful login resets the account's count.
+- **Sign-up limits:** 5 new accounts per hour and 15 per day from one internet connection, donors and hospitals together. Sign-ups with mistakes do not count, up to 40 tries per hour. The numbers are at the top of `app/Models/RateLimiter.php`.
+- **After sign-up:** donors and hospitals are logged in with a new session ID. Mobile numbers and emails are not checked at sign-up.
+- **Other limits per hour:** 10 contact messages per IP address, 20 blood requests per donor, 40 per hospital.
+- **Changing a login:** the current PIN or password is needed to change the PIN, password, mobile number, or email.
 - **Email codes:** valid for 15 minutes, 5 wrong attempts per donor in 15 minutes, at most 5 emails per donor per hour.
 - **Donors without a PIN:** use "Set up your PIN". If an email is saved, the code goes there. If not, the request appears under Admin > PIN Approvals. Call the registered number before approving.
-- **Closing requests:** only the donor or hospital that created a request, or an administrator.
+- **Changing a request's status:** only the donor or hospital that created a request, or an administrator.
 - **Donor phone numbers:** read from the database only for signed-in users.
 - **Errors:** visitors see a plain message. Details go to the PHP error log, or to the screen when `APP_DEBUG` is `true`.
 
@@ -121,7 +144,7 @@ The workflow needs these GitHub Actions secrets: `FTP_SERVER`, `FTP_USERNAME`, `
 
 1. The login page, images, and styles load. `https://your-site/README.md` returns 403 or 404.
 2. Donor, hospital, and admin logins open the right pages, and logout returns to the login page.
-3. A new hospital cannot sign in until an administrator verifies it. It then appears in the directory and can create and close requests.
-4. A donor can close only their own request.
+3. A new hospital reaches its dashboard straight after sign-up and appears in the directory as Registered. After **Block** it cannot log in and disappears; after **Unblock** it is back.
+4. A donor can change the status of only their own request.
 5. "Forgot Password?" sends an email whose link points to your site.
 6. A Razorpay test payment reaches the success page and appears in Admin > Contributions.

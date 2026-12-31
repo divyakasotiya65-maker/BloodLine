@@ -108,6 +108,45 @@ class BaseController
         return 'guest';
     }
 
+    public static function dashboardUrl(): string
+    {
+        return ['admin' => 'index.php?page=admin', 'hospital' => 'index.php?page=hospital-dashboard'][self::currentRole()]
+            ?? 'index.php?page=dashboard';
+    }
+
+    /** End the session when its account was deleted, or is a hospital that an administrator blocked. */
+    public static function requireActiveAccount(mysqli $conn): void
+    {
+        $role = self::currentRole();
+        $id = (int)$_SESSION[$role . '_id'];
+        $sql = [
+            'donor' => 'SELECT 0 AS is_blocked FROM donors WHERE id = ?',
+            'admin' => 'SELECT 0 AS is_blocked FROM admins WHERE id = ?',
+            'hospital' => 'SELECT is_blocked FROM hospitals WHERE id = ?',
+        ][$role];
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $account = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($account && (int)$account['is_blocked'] === 0) {
+            return;
+        }
+        self::signOut();
+        self::redirectToLogin(
+            $account
+                ? 'This hospital account has been blocked by an administrator. Use the Contact page if you think this is a mistake.'
+                : 'This account no longer exists. Please contact BloodLine support if you think this is a mistake.',
+            $role
+        );
+    }
+
+    /** The page number from the address, for lists that are split into pages. */
+    protected static function pageNumber(): int
+    {
+        return max(1, min(100000, (int)($_GET['p'] ?? 1)));
+    }
+
     /** Start a session for exactly one role, dropping any identity left from an earlier login. */
     protected static function signIn(string $role, int $id, string $name = ''): void
     {

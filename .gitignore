@@ -1,6 +1,7 @@
 # Sensitive production and local credentials (never commit to GitHub)
 database.php
 config/database.php
+config/database.local.php
 config/brevo.php
 config/razorpay.php
 config/app.php
@@ -35,3 +36,4 @@ Thumbs.db
 !/app/hospital_management_migration.sql
 !/app/security_payments_migration.sql
 !/app/utf8mb4_migration.sql
+!/app/hospital_access_request_status_migration.sql

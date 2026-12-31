@@ -34,6 +34,9 @@ class ContactMessage
         if (mb_strlen($message) < 10) {
             return ['ok' => false, 'message' => 'Please write a message of at least 10 characters.'];
         }
+        if (mb_strlen($name) > 100 || mb_strlen($email) > 120 || mb_strlen($subject) > 150 || mb_strlen($message) > 5000) {
+            return ['ok' => false, 'message' => 'Please shorten your text: name up to 100, subject up to 150, and message up to 5000 characters.'];
+        }
 
         $phoneVal = $phone !== '' ? $phone : null;
         $stmt = $this->conn->prepare(
@@ -68,6 +71,14 @@ class ContactMessage
             $stmt->close();
         }
         return $rows;
+    }
+
+    public function getNewCount(): int
+    {
+        $res = $this->conn->query("SELECT COUNT(*) FROM contact_messages WHERE status = 'New'");
+        $count = (int)$res->fetch_row()[0];
+        $res->free();
+        return $count;
     }
 
     public function markReviewed(int $id): bool

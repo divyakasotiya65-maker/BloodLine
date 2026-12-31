@@ -59,9 +59,10 @@ class DonorDonation
             }
         }
 
-        $bankVal = $bloodBank !== null && trim($bloodBank) !== '' ? trim($bloodBank) : null;
-        $cityVal = $city !== null && trim($city) !== '' ? trim($city) : null;
-        $notesVal = $notes !== null && trim($notes) !== '' ? trim($notes) : null;
+        // Cut to the column sizes: these are optional notes, and the form sets the same limits.
+        $bankVal = mb_substr(trim((string)$bloodBank), 0, 150) ?: null;
+        $cityVal = mb_substr(trim((string)$city), 0, 80) ?: null;
+        $notesVal = mb_substr(trim((string)$notes), 0, 255) ?: null;
 
         $ins = $this->conn->prepare(
             'INSERT INTO donor_donations (donor_id, donation_date, blood_bank, city, notes) VALUES (?, ?, ?, ?, ?)'

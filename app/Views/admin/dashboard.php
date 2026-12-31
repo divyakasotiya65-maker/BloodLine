@@ -1,506 +1,327 @@
 <?php
 $extraCss = <<<'CSS'
-.admin-wrap { max-width: 1240px; margin: 26px auto 60px; padding: 0 16px; }
-.admin-shell { display: grid; grid-template-columns: 250px 1fr; gap: 22px; align-items: start; }
-.admin-sidebar {
-    background: #142335;
-    color: #ffffff;
-    border-radius: 12px;
-    padding: 18px;
-    position: sticky;
-    top: 84px;
-}
-.admin-id {
-    padding-bottom: 14px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid #2b3c52;
-}
-.admin-id strong { display: block; font-size: 16px; color: #ffffff; }
-.admin-id span { font-size: 12px; color: #cbd5e1; }
-.admin-nav { display: flex; flex-direction: column; gap: 4px; }
-.admin-nav a,
-.admin-nav button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    text-align: left;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 0;
-    background: transparent;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #e2e8f0;
-    cursor: pointer;
-}
-.admin-nav a:hover,
-.admin-nav a.active {
-    background: #c8102e;
-    color: #ffffff;
-}
-.admin-nav button:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-}
-.admin-main { min-width: 0; }
-.charts-grid > * { min-width: 0; }
-.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-.stat-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-top: 3px solid #c8102e;
-    border-radius: 10px;
-    padding: 18px;
-}
-.stat-card strong { display: block; font-size: 27px; color: #142335; line-height: 1.15; }
-.stat-card span { font-size: 13px; color: #526075; font-weight: 600; }
-.charts-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; margin-bottom: 20px; }
-.panel {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 22px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 12px rgba(20, 35, 53, 0.04);
-}
-.panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-}
-.panel-head h2 { font-size: 18.5px; color: #142335; }
-.bar-row { display: grid; grid-template-columns: 44px 1fr 34px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 13px; }
-.bar-track { height: 12px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
-.bar-fill { height: 100%; background: #c8102e; border-radius: 999px; }
-.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.filter-bar input, .filter-bar select { width: auto; min-width: 150px; padding: 8px 10px; font-size: 13.5px; }
-.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-label { font-weight: 600; font-size: 13px; color: #2b3a4f; }
-input, select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; font-size: 14px; background: #ffffff; color: #142335; }
-input:focus, select:focus { outline: none; border-color: #c8102e; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-th, td { padding: 10px 12px; border-bottom: 1px solid #eef2f6; text-align: left; white-space: nowrap; }
-th { background: #f8fafc; font-weight: 700; color: #334155; }
-.group-tag { display: inline-block; padding: 3px 9px; border-radius: 6px; background: #fdf2f4; color: #c8102e; font-weight: 800; }
-.act-row { display: inline-flex; gap: 6px; align-items: center; }
-.mini-btn { padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; color: #142335; cursor: pointer; }
-.mini-btn:hover { background: #f1f5f9; }
-.mini-del { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
-.mini-del:hover { background: #fee2e2; }
-@media (max-width: 1020px) {
-    .admin-shell, .charts-grid { grid-template-columns: 1fr; }
-    .admin-sidebar { position: static; }
-    .admin-nav { flex-direction: row; flex-wrap: wrap; }
-    .admin-nav a, .admin-nav button { width: auto; }
-    .stats-row { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 640px) {
-    .stats-row, .grid-3 { grid-template-columns: 1fr; }
-}
+.bar-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 40px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 14px; }
+.bar-row.is-group { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+.bar-row > :last-child { text-align: right; font-weight: 700; }
+.bar-track { height: 12px; overflow: hidden; border-radius: 999px; background: #f1f5f9; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--bl-red); }
+.admin-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 16px; }
+.admin-filter .field { flex: 1 1 170px; }
+.status-form { display: flex; gap: 6px; }
+.status-form select { min-height: 38px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+.admin-tables .table-stack td { overflow-wrap: anywhere; }
+.admin-tables a[href^="tel:"] { white-space: nowrap; }
+@media (min-width: 1025px) { .admin-tables td[data-label="Contact"], .admin-tables td[data-label="Patient"] { min-width: 132px; } }
+@media (min-width: 721px) { .admin-tables .data-table { min-width: 720px; } }
 CSS;
-
 require __DIR__ . '/../layouts/header.php';
 
-$maxGroupCount = max(1, max($groupDistribution));
-$totalReqForChart = max(1, (int)$stats['total_requests']);
-$openPct = (int)round(((int)$stats['open_requests'] / $totalReqForChart) * 100);
-$fulfilledPct = 100 - $openPct;
+$sections = [
+    'overview' => ['Overview', 'dashboard', 0],
+    'donors' => ['Donors', 'users', 0],
+    'requests' => ['Blood Requests', 'drop', 0],
+    'hospitals' => ['Hospitals', 'hospital', 0],
+    'pin-requests' => ['PIN Approvals', 'lock', count($pinRequests)],
+    'payments' => ['Contributions', 'rupee', 0],
+    'activity' => ['Messages', 'chat', $newInquiries],
+];
+$isOverview = $activeSection === 'overview';
+$requestTotal = array_sum($statusCounts);
+$statusColors = ['Open' => '#c8102e', 'In Progress' => '#d97706', 'Fulfilled' => '#059669', 'Cancelled' => '#94a3b8'];
+$actionUrl = 'index.php?page=admin&amp;section=';
 ?>
 
-<main class="admin-wrap">
-    <?php if ($message !== ''): ?>
-        <div class="note <?php echo $messageType === 'success' ? 'note-success' : 'note-error'; ?>">
-            <?php echo BaseController::e($message); ?>
-        </div>
-    <?php endif; ?>
-
-    <div class="admin-shell">
-        <aside class="admin-sidebar" aria-label="Admin Navigation">
-            <div class="admin-id">
-                <strong>Admin Console</strong>
-                <span>Signed in: <?php echo BaseController::e($adminUsername); ?></span>
+<main class="page" style="max-width:1320px;" id="main">
+    <div class="dash-shell">
+        <aside class="dash-sidebar" aria-label="Admin menu">
+            <div class="dash-user">
+                <div class="blood-badge"><?php echo Ui::icon('shield', 24); ?></div>
+                <div><strong>Administrator</strong><small><?php echo BaseController::e($adminUsername); ?></small></div>
             </div>
-
-            <nav class="admin-nav">
-                <a class="<?php echo $activeSection === 'overview' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=overview">
-                    Overview &amp; Charts
-                </a>
-                <a class="<?php echo $activeSection === 'donors' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=donors">
-                    Donor Management
-                </a>
-                <a class="<?php echo $activeSection === 'requests' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=requests">
-                    Blood Requests
-                </a>
-                <a class="<?php echo $activeSection === 'hospitals' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=hospitals">
-                    Hospital Verification
-                </a>
-                <a class="<?php echo $activeSection === 'pin-requests' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=pin-requests">
-                    PIN Approvals<?php echo $pinRequests ? ' (' . count($pinRequests) . ')' : ''; ?>
-                </a>
-                <a class="<?php echo $activeSection === 'payments' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=payments">
-                    Contributions
-                </a>
-                <a class="<?php echo $activeSection === 'activity' ? 'active' : ''; ?>" href="index.php?page=admin&amp;section=activity">
-                    Activity &amp; Inquiries
-                </a>
+            <nav class="menu-list">
+                <?php foreach ($sections as $key => [$label, $icon, $waiting]): ?>
+                    <a href="<?php echo $actionUrl . $key; ?>"<?php echo $activeSection === $key ? ' class="active" aria-current="page"' : ''; ?>><?php echo Ui::icon($icon), $label, $waiting ? '<span class="menu-count">' . $waiting . '</span>' : ''; ?></a>
+                <?php endforeach; ?>
                 <form method="POST" action="index.php?page=admin">
                     <?php echo BaseController::csrfField(); ?>
                     <input type="hidden" name="action" value="admin_logout">
-                    <button type="submit">Logout</button>
+                    <button type="submit"><?php echo Ui::icon('logout'); ?>Logout</button>
                 </form>
             </nav>
         </aside>
 
-        <div class="admin-main">
-            <div class="stats-row">
-                <div class="stat-card">
-                    <strong><?php echo (int)$stats['donors']; ?></strong>
-                    <span>Total Registered Donors</span>
-                </div>
-                <div class="stat-card">
-                    <strong><?php echo (int)$stats['blood_groups_active']; ?> / 8</strong>
-                    <span>Total Blood Groups Active</span>
-                </div>
-                <div class="stat-card">
-                    <strong><?php echo (int)$stats['total_requests']; ?></strong>
-                    <span>Total Blood Requests</span>
-                </div>
-                <div class="stat-card">
-                    <strong><?php echo (int)$stats['open_requests']; ?></strong>
-                    <span>Pending Requests</span>
-                </div>
-            </div>
+        <div class="dash-main admin-tables">
+            <?php echo Ui::alert($messageType, $message); ?>
 
-            <?php if ($activeSection === 'overview'): ?>
-                <div class="charts-grid">
-                    <section class="panel" style="margin-bottom:0;">
-                        <div class="panel-head">
-                            <h2>Donors by Blood Group</h2>
-                            <span style="font-size:12.5px;color:#64748b;">Live MySQL counts</span>
-                        </div>
-                        <?php foreach ($groupDistribution as $bg => $cnt): ?>
-                            <?php $pct = (int)round(($cnt / $maxGroupCount) * 100); ?>
-                            <div class="bar-row">
-                                <strong><?php echo BaseController::e($bg); ?></strong>
-                                <div class="bar-track">
-                                    <div class="bar-fill" style="width:<?php echo $cnt > 0 ? max(4, $pct) : 0; ?>%;"></div>
-                                </div>
-                                <span style="text-align:right;font-weight:700;color:#142335;"><?php echo (int)$cnt; ?></span>
+            <?php if ($isOverview): ?>
+                <section class="grid-4" aria-label="Summary">
+                    <div class="stat"><strong><?php echo $donorTotal; ?></strong><span>Registered donors</span></div>
+                    <div class="stat"><strong><?php echo count(array_filter($groupDistribution)); ?> / 8</strong><span>Blood groups with donors</span></div>
+                    <div class="stat"><strong><?php echo ($statusCounts['Open'] ?? 0) + ($statusCounts['In Progress'] ?? 0); ?></strong><span>Active requests</span></div>
+                    <div class="stat"><strong><?php echo $requestTotal; ?></strong><span>All requests</span></div>
+                </section>
+
+                <div class="grid-2">
+                    <section class="card">
+                        <h2 style="margin-bottom:14px;">Donors by blood group</h2>
+                        <?php $largestGroup = max(1, ...array_values($groupDistribution)); ?>
+                        <?php foreach ($groupDistribution as $groupName => $count): ?>
+                            <div class="bar-row is-group">
+                                <strong><?php echo BaseController::e($groupName); ?></strong>
+                                <div class="bar-track"><div class="bar-fill" style="width:<?php echo (int)round($count / $largestGroup * 100); ?>%;"></div></div>
+                                <span><?php echo (int)$count; ?></span>
                             </div>
                         <?php endforeach; ?>
                     </section>
-
-                    <section class="panel" style="margin-bottom:0;">
-                        <div class="panel-head">
-                            <h2>Request Status</h2>
-                            <span style="font-size:12.5px;color:#64748b;"><?php echo (int)$stats['total_requests']; ?> total</span>
-                        </div>
-                        <div style="margin-bottom:16px;">
-                            <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;">
-                                <span>Pending (Open)</span>
-                                <strong><?php echo (int)$stats['open_requests']; ?></strong>
+                    <section class="card">
+                        <h2 style="margin-bottom:14px;">Requests by status</h2>
+                        <?php foreach ($statusColors as $status => $color): ?>
+                            <?php $count = $statusCounts[$status] ?? 0; ?>
+                            <div class="bar-row">
+                                <span><?php echo $status; ?></span>
+                                <div class="bar-track"><div class="bar-fill" style="width:<?php echo (int)round($count / max(1, $requestTotal) * 100); ?>%;background:<?php echo $color; ?>;"></div></div>
+                                <span><?php echo $count; ?></span>
                             </div>
-                            <div class="bar-track"><div class="bar-fill" style="width:<?php echo $stats['total_requests'] > 0 ? $openPct : 0; ?>%;"></div></div>
-                        </div>
-                        <div style="margin-bottom:18px;">
-                            <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;">
-                                <span>Fulfilled</span>
-                                <strong><?php echo (int)$stats['fulfilled_requests']; ?></strong>
-                            </div>
-                            <div class="bar-track"><div class="bar-fill" style="width:<?php echo $stats['total_requests'] > 0 ? $fulfilledPct : 0; ?>%;background:#059669;"></div></div>
-                        </div>
-                        <div style="font-size:13px;color:#526075;border-top:1px solid #eef2f6;padding-top:12px;">
-                            Cities covered in directory: <strong><?php echo (int)$stats['cities']; ?></strong>
-                        </div>
+                        <?php endforeach; ?>
+                        <p class="card-foot"><span>Cities with donors: <strong><?php echo $cityTotal; ?></strong></span></p>
                     </section>
                 </div>
             <?php endif; ?>
 
             <?php if ($editDonor): ?>
-                <section class="panel" style="border-color:#f3cfd5;">
-                    <div class="panel-head">
-                        <h2>Edit Donor #<?php echo (int)$editDonor['id']; ?> &mdash; <?php echo BaseController::e($editDonor['name']); ?></h2>
-                        <a href="index.php?page=admin&amp;section=donors" class="mini-btn">Cancel Edit</a>
+                <section class="card" style="border-color:var(--bl-red-border);">
+                    <div class="card-head">
+                        <h2>Edit donor #<?php echo (int)$editDonor['id']; ?></h2>
+                        <a href="<?php echo $actionUrl; ?>donors" class="btn btn-white btn-sm">Close</a>
                     </div>
-
-                    <form method="POST" action="index.php?page=admin&amp;section=donors">
+                    <form method="POST" action="<?php echo $actionUrl; ?>donors">
                         <?php echo BaseController::csrfField(); ?>
                         <input type="hidden" name="action" value="update_donor">
                         <input type="hidden" name="donor_id" value="<?php echo (int)$editDonor['id']; ?>">
-
-                        <div class="grid-3">
+                        <div class="form-grid">
                             <div class="field">
-                                <label>Full Name *</label>
-                                <input name="name" value="<?php echo BaseController::e($editDonor['name']); ?>" required>
+                                <label for="ed_name">Full name *</label>
+                                <input id="ed_name" name="name" maxlength="100" value="<?php echo BaseController::e($editDonor['name']); ?>" required>
                             </div>
                             <div class="field">
-                                <label>Mobile Number *</label>
-                                <input name="phone" pattern="[0-9]{10}" maxlength="10" value="<?php echo BaseController::e($editDonor['phone']); ?>" required>
+                                <label for="ed_phone">Mobile number *</label>
+                                <input id="ed_phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter the 10-digit mobile number" value="<?php echo BaseController::e($editDonor['phone']); ?>" required>
                             </div>
                             <div class="field">
-                                <label>Blood Group *</label>
-                                <select name="blood_group" required>
-                                    <?php foreach ($allowedGroups as $bg): ?>
-                                        <option value="<?php echo BaseController::e($bg); ?>" <?php echo $editDonor['blood_group'] === $bg ? 'selected' : ''; ?>><?php echo BaseController::e($bg); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
+                                <label for="ed_group">Blood group *</label>
+                                <select id="ed_group" name="blood_group" required><?php echo Ui::options($allowedGroups, (string)$editDonor['blood_group']); ?></select>
                             </div>
                             <div class="field">
-                                <label>City *</label>
-                                <input name="city" value="<?php echo BaseController::e($editDonor['city']); ?>" required>
+                                <label for="ed_age">Age (18&ndash;65) *</label>
+                                <input id="ed_age" name="age" type="number" min="18" max="65" value="<?php echo BaseController::e($editDonor['age']); ?>" required>
                             </div>
                             <div class="field">
-                                <label>State *</label>
-                                <input name="state" value="<?php echo BaseController::e($editDonor['state']); ?>" required>
+                                <label for="ed_city">City *</label>
+                                <input id="ed_city" name="city" maxlength="80" value="<?php echo BaseController::e($editDonor['city']); ?>" required>
                             </div>
                             <div class="field">
-                                <label>Age (18&ndash;65) *</label>
-                                <input name="age" type="number" min="18" max="65" value="<?php echo (int)$editDonor['age']; ?>" required>
+                                <label for="ed_state">State *</label>
+                                <select id="ed_state" name="state" required><?php echo Ui::options($states, (string)$editDonor['state'], 'Select state'); ?></select>
                             </div>
                             <div class="field">
-                                <label>Email</label>
-                                <input name="email" type="email" value="<?php echo BaseController::e($editDonor['email']); ?>">
+                                <label for="ed_email">Email</label>
+                                <input id="ed_email" name="email" type="email" maxlength="120" value="<?php echo BaseController::e($editDonor['email']); ?>">
                             </div>
                             <div class="field">
-                                <label>Last Donation</label>
-                                <input name="last_donation" type="date" max="<?php echo date('Y-m-d'); ?>" value="<?php echo BaseController::e($editDonor['last_donation']); ?>">
+                                <label for="ed_last">Last donation</label>
+                                <input id="ed_last" name="last_donation" type="date" max="<?php echo date('Y-m-d'); ?>" value="<?php echo BaseController::e($editDonor['last_donation']); ?>">
                             </div>
-                            <div class="field">
-                                <label>Area / Address</label>
-                                <input name="address" value="<?php echo BaseController::e($editDonor['address']); ?>">
+                            <div class="field full">
+                                <label for="ed_address">Area / Address</label>
+                                <input id="ed_address" name="address" maxlength="500" value="<?php echo BaseController::e($editDonor['address']); ?>">
                             </div>
                         </div>
-
-                        <button type="submit" class="btn btn-red">Save Donor Changes</button>
+                        <div class="form-actions"><button type="submit" class="btn btn-red">Save Donor</button></div>
                     </form>
                 </section>
             <?php endif; ?>
 
-            <?php if ($activeSection === 'donors' || $activeSection === 'overview'): ?>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Registered Donors (<?php echo count($donors); ?>)</h2>
-                        <form method="GET" action="index.php" class="filter-bar">
+            <?php if ($isOverview || $activeSection === 'donors'): ?>
+                <section class="card">
+                    <div class="card-head">
+                        <h2><?php echo $isOverview ? 'Newest donors' : 'Donors (' . $donors['total'] . ')'; ?></h2>
+                        <?php if ($isOverview): ?><a class="btn btn-white btn-sm" href="<?php echo $actionUrl; ?>donors">See all (<?php echo $donors['total']; ?>)</a><?php endif; ?>
+                    </div>
+                    <?php if (!$isOverview): ?>
+                        <form method="GET" action="index.php" class="admin-filter">
                             <input type="hidden" name="page" value="admin">
                             <input type="hidden" name="section" value="donors">
-                            <input type="text" name="q" value="<?php echo BaseController::e($searchQ); ?>" placeholder="Name, phone, city...">
-                            <select name="filter_group">
-                                <option value="">All Groups</option>
-                                <?php foreach ($allowedGroups as $bg): ?>
-                                    <option value="<?php echo BaseController::e($bg); ?>" <?php echo $filterGroup === $bg ? 'selected' : ''; ?>><?php echo BaseController::e($bg); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <select name="filter_state">
-                                <option value="">All States</option>
-                                <?php foreach ($states as $st): ?>
-                                    <option value="<?php echo BaseController::e($st); ?>" <?php echo strcasecmp($filterState, $st) === 0 ? 'selected' : ''; ?>><?php echo BaseController::e($st); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button type="submit" class="mini-btn" style="padding:8px 14px;">Filter</button>
-                            <?php if ($searchQ !== '' || $filterGroup !== '' || $filterState !== ''): ?>
-                                <a href="index.php?page=admin&amp;section=donors" class="mini-btn" style="padding:8px 12px;">Reset</a>
-                            <?php endif; ?>
+                            <div class="field">
+                                <label for="q">Name, mobile, or city</label>
+                                <input id="q" name="q" type="search" maxlength="100" value="<?php echo BaseController::e($donorFilters['q']); ?>">
+                            </div>
+                            <div class="field">
+                                <label for="filter_group">Blood group</label>
+                                <select id="filter_group" name="filter_group"><?php echo Ui::options($allowedGroups, $donorFilters['filter_group'], 'All groups'); ?></select>
+                            </div>
+                            <div class="field">
+                                <label for="filter_state">State</label>
+                                <select id="filter_state" name="filter_state"><?php echo Ui::options($states, $donorFilters['filter_state'], 'All states'); ?></select>
+                            </div>
+                            <button type="submit" class="btn btn-red">Search</button>
+                            <a href="<?php echo $actionUrl; ?>donors" class="btn btn-white">Clear</a>
                         </form>
-                    </div>
-
+                    <?php endif; ?>
                     <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Group</th>
-                                    <th>Mobile</th>
-                                    <th>City, State</th>
-                                    <th>Age</th>
-                                    <th>Last Donation</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
+                        <table class="data-table table-stack">
+                            <thead><tr><th>Donor</th><th>Group</th><th>Mobile</th><th>Place</th><th>Last donation</th><th>Joined</th><th>Actions</th></tr></thead>
                             <tbody>
-                                <?php if (!empty($donors)): ?>
-                                    <?php foreach ($donors as $d): ?>
-                                        <tr>
-                                            <td>#<?php echo (int)$d['id']; ?></td>
-                                            <td><strong><?php echo BaseController::e($d['name']); ?></strong></td>
-                                            <td><span class="group-tag"><?php echo BaseController::e($d['blood_group']); ?></span></td>
-                                            <td><?php echo BaseController::e($d['phone']); ?></td>
-                                            <td><?php echo BaseController::e($d['city']); ?>, <?php echo BaseController::e($d['state']); ?></td>
-                                            <td><?php echo (int)$d['age']; ?></td>
-                                            <td><?php echo $d['last_donation'] ? BaseController::e($d['last_donation']) : 'Not recorded'; ?></td>
-                                            <td>
-                                                <div class="act-row">
-                                                    <a class="mini-btn" href="index.php?page=admin&amp;section=donors&amp;edit_donor=<?php echo (int)$d['id']; ?>">Edit</a>
-                                                    <form method="POST" action="index.php?page=admin&amp;section=donors" onsubmit="return confirm('Delete donor #<?php echo (int)$d['id']; ?>? This cannot be undone.');">
-                                                        <?php echo BaseController::csrfField(); ?>
-                                                        <input type="hidden" name="action" value="delete_donor">
-                                                        <input type="hidden" name="donor_id" value="<?php echo (int)$d['id']; ?>">
-                                                        <button type="submit" class="mini-btn mini-del">Delete</button>
-                                                    </form>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
+                                <?php foreach ($donors['rows'] as $row): ?>
                                     <tr>
-                                        <td colspan="8" style="text-align:center;color:#64748b;padding:20px;">No donors matched the filter.</td>
+                                        <td data-label="Donor"><span><strong><?php echo BaseController::e($row['name']); ?></strong><br><small>#<?php echo (int)$row['id']; ?>, <?php echo (int)$row['age']; ?> years</small></span></td>
+                                        <td data-label="Group"><span><span class="group-tag"><?php echo BaseController::e($row['blood_group']); ?></span></span></td>
+                                        <td data-label="Mobile"><a class="text-link" href="tel:<?php echo BaseController::e($row['phone']); ?>"><?php echo BaseController::e($row['phone']); ?></a></td>
+                                        <td data-label="Place"><span><?php echo BaseController::e($row['city'] . ', ' . $row['state']); ?></span></td>
+                                        <td data-label="Last donation"><span><?php echo Ui::date($row['last_donation'], 'Not recorded'); ?></span></td>
+                                        <td data-label="Joined"><span><?php echo Ui::date($row['created_at']); ?></span></td>
+                                        <td data-label="Actions">
+                                            <div class="btn-row">
+                                                <a class="btn btn-white btn-sm" href="<?php echo $actionUrl; ?>donors&amp;edit_donor=<?php echo (int)$row['id']; ?>">Edit</a>
+                                                <form method="POST" action="<?php echo $actionUrl; ?>donors" data-confirm="Delete donor #<?php echo (int)$row['id']; ?> (<?php echo BaseController::e($row['name']); ?>)? This cannot be undone.">
+                                                    <?php echo BaseController::csrfField(); ?>
+                                                    <input type="hidden" name="action" value="delete_donor">
+                                                    <input type="hidden" name="donor_id" value="<?php echo (int)$row['id']; ?>">
+                                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                                </form>
+                                            </div>
+                                        </td>
                                     </tr>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
+                                <?php if (!$donors['rows']): ?><tr><td colspan="7" class="muted">No donors found.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
+                    <?php echo $isOverview ? '' : Ui::pagination($page, $donors['total'], $perPage, ['page' => 'admin', 'section' => 'donors'] + $donorFilters); ?>
                 </section>
             <?php endif; ?>
 
-            <?php if ($activeSection === 'requests' || $activeSection === 'overview'): ?>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Urgent Blood Requests (<?php echo count($requests); ?>)</h2>
-                        <form method="GET" action="index.php" class="filter-bar">
+            <?php if ($isOverview || $activeSection === 'requests'): ?>
+                <section class="card">
+                    <div class="card-head">
+                        <h2><?php echo $isOverview ? 'Newest blood requests' : 'Blood requests (' . $requests['total'] . ')'; ?></h2>
+                        <a class="btn btn-white btn-sm" href="<?php echo $isOverview ? $actionUrl . 'requests' : 'index.php?page=requests'; ?>"><?php echo $isOverview ? 'See all (' . $requests['total'] . ')' : 'Open the board'; ?></a>
+                    </div>
+                    <?php if (!$isOverview): ?>
+                        <form method="GET" action="index.php" class="admin-filter">
                             <input type="hidden" name="page" value="admin">
                             <input type="hidden" name="section" value="requests">
-                            <select name="req_status">
-                                <option value="">All Status</option>
-                                <option value="Open" <?php echo $reqStatus === 'Open' ? 'selected' : ''; ?>>Open</option>
-                                <option value="Fulfilled" <?php echo $reqStatus === 'Fulfilled' ? 'selected' : ''; ?>>Fulfilled</option>
-                            </select>
-                            <select name="req_group">
-                                <option value="">All Groups</option>
-                                <?php foreach ($allowedGroups as $bg): ?>
-                                    <option value="<?php echo BaseController::e($bg); ?>" <?php echo $reqGroup === $bg ? 'selected' : ''; ?>><?php echo BaseController::e($bg); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button type="submit" class="mini-btn" style="padding:8px 14px;">Filter</button>
-                            <a href="index.php?page=requests" class="mini-btn" style="padding:8px 12px;">Public Board</a>
+                            <div class="field">
+                                <label for="req_status">Status</label>
+                                <select id="req_status" name="req_status"><?php echo Ui::options(array_keys(BloodRequest::STATUSES), $requestFilters['req_status'], 'All statuses'); ?></select>
+                            </div>
+                            <div class="field">
+                                <label for="req_group">Blood group</label>
+                                <select id="req_group" name="req_group"><?php echo Ui::options($allowedGroups, $requestFilters['req_group'], 'All groups'); ?></select>
+                            </div>
+                            <button type="submit" class="btn btn-red">Filter</button>
+                            <a href="<?php echo $actionUrl; ?>requests" class="btn btn-white">Clear</a>
                         </form>
-                    </div>
-
+                    <?php endif; ?>
                     <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Patient</th>
-                                    <th>Group</th>
-                                    <th>Units</th>
-                                    <th>Hospital &amp; City</th>
-                                    <th>Required Date</th>
-                                    <th>Phone</th>
-                                    <th>Urgency</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
+                        <table class="data-table table-stack">
+                            <thead><tr><th>Patient</th><th>Needed</th><th>Hospital</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
                             <tbody>
-                                <?php if (!empty($requests)): ?>
-                                    <?php foreach ($requests as $r): ?>
-                                        <tr>
-                                            <td>#<?php echo (int)$r['id']; ?></td>
-                                            <td><strong><?php echo BaseController::e($r['patient_name']); ?></strong></td>
-                                            <td><span class="group-tag"><?php echo BaseController::e($r['blood_group']); ?></span></td>
-                                            <td><?php echo (int)$r['units_needed']; ?></td>
-                                            <td><?php echo BaseController::e($r['hospital_name']); ?> (<?php echo BaseController::e($r['city']); ?>)</td>
-                                            <td><?php echo !empty($r['required_date']) ? BaseController::e($r['required_date']) : '&mdash;'; ?></td>
-                                            <td><?php echo BaseController::e($r['contact_phone']); ?></td>
-                                            <td><?php echo BaseController::e($r['urgency']); ?></td>
-                                            <td><strong><?php echo BaseController::e($r['status']); ?></strong></td>
-                                            <td>
-                                                <div class="act-row">
-                                                    <form method="POST" action="index.php?page=admin&amp;section=requests">
-                                                        <?php echo BaseController::csrfField(); ?>
-                                                        <input type="hidden" name="action" value="toggle_request">
-                                                        <input type="hidden" name="request_id" value="<?php echo (int)$r['id']; ?>">
-                                                        <input type="hidden" name="new_status" value="<?php echo $r['status'] === 'Open' ? 'Fulfilled' : 'Open'; ?>">
-                                                        <button type="submit" class="mini-btn">
-                                                            <?php echo $r['status'] === 'Open' ? 'Mark Fulfilled' : 'Reopen'; ?>
-                                                        </button>
-                                                    </form>
-                                                    <form method="POST" action="index.php?page=admin&amp;section=requests" onsubmit="return confirm('Delete this blood request?');">
-                                                        <?php echo BaseController::csrfField(); ?>
-                                                        <input type="hidden" name="action" value="delete_request">
-                                                        <input type="hidden" name="request_id" value="<?php echo (int)$r['id']; ?>">
-                                                        <button type="submit" class="mini-btn mini-del">Delete</button>
-                                                    </form>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
+                                <?php foreach ($requests['rows'] as $row): ?>
+                                    <?php $id = (int)$row['id']; ?>
                                     <tr>
-                                        <td colspan="10" style="text-align:center;color:#64748b;padding:20px;">No blood requests found.</td>
+                                        <td data-label="Patient"><span><strong><?php echo BaseController::e($row['patient_name']); ?></strong><br><small>#<?php echo $id; ?>, <?php echo Ui::date($row['created_at']); ?></small></span></td>
+                                        <td data-label="Needed"><span><span class="group-tag"><?php echo BaseController::e($row['blood_group']); ?></span> &times; <?php echo (int)$row['units_needed']; ?> <?php echo Ui::badge($row['urgency'], BloodRequest::URGENCIES[$row['urgency']]); ?><br><small><?php echo $row['required_date'] ? 'by ' . Ui::date($row['required_date']) : 'No date given'; ?></small></span></td>
+                                        <td data-label="Hospital"><span><?php echo BaseController::e($row['hospital_name']); ?><br><small><?php echo BaseController::e($row['city'] . ', ' . $row['state']); ?></small></span></td>
+                                        <td data-label="Contact"><span><?php echo BaseController::e($row['contact_name']); ?><br><a class="text-link" href="tel:<?php echo BaseController::e($row['contact_phone']); ?>"><?php echo BaseController::e($row['contact_phone']); ?></a></span></td>
+                                        <td data-label="Status"><span><?php echo Ui::requestStatus($row); ?></span></td>
+                                        <td data-label="Actions">
+                                            <div class="btn-row">
+                                                <form method="POST" action="<?php echo $actionUrl; ?>requests" class="status-form">
+                                                    <?php echo BaseController::csrfField(); ?>
+                                                    <input type="hidden" name="action" value="set_request_status">
+                                                    <input type="hidden" name="request_id" value="<?php echo $id; ?>">
+                                                    <select name="new_status" aria-label="New status of request #<?php echo $id; ?>"><?php echo Ui::options(array_keys(BloodRequest::STATUSES), $row['status']); ?></select>
+                                                    <button type="submit" class="btn btn-white btn-sm">Save</button>
+                                                </form>
+                                                <form method="POST" action="<?php echo $actionUrl; ?>requests" data-confirm="Delete blood request #<?php echo $id; ?>? This cannot be undone.">
+                                                    <?php echo BaseController::csrfField(); ?>
+                                                    <input type="hidden" name="action" value="delete_request">
+                                                    <input type="hidden" name="request_id" value="<?php echo $id; ?>">
+                                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                                </form>
+                                            </div>
+                                        </td>
                                     </tr>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
+                                <?php if (!$requests['rows']): ?><tr><td colspan="6" class="muted">No blood requests found.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
+                    <?php echo $isOverview ? '' : Ui::pagination($page, $requests['total'], $perPage, ['page' => 'admin', 'section' => 'requests'] + $requestFilters); ?>
                 </section>
             <?php endif; ?>
 
             <?php if ($activeSection === 'hospitals'): ?>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Hospital Registrations</h2>
-                        <span style="font-size:12.5px;color:#64748b;"><?php echo count($hospitals); ?> registration(s)</span>
-                    </div>
-                    <p style="font-size:13px;color:#526075;margin-bottom:16px;">
-                        Only verified hospitals can sign in and submit requests. Existing blood request records are not changed by verification.
-                    </p>
+                <section class="card">
+                    <h2>Registered hospitals (<?php echo count($hospitals); ?>)</h2>
+                    <p class="card-sub">Hospitals can log in as soon as they register. Mark one as verified only after you have checked its details, for example by calling a number from its official website. Block it if it looks fake.</p>
+                    <form method="GET" action="index.php" class="admin-filter">
+                        <input type="hidden" name="page" value="admin">
+                        <input type="hidden" name="section" value="hospitals">
+                        <div class="field">
+                            <label for="hq">Name, city, email, or phone</label>
+                            <input id="hq" name="hq" type="search" maxlength="150" value="<?php echo BaseController::e($hospitalFilters['hq']); ?>">
+                        </div>
+                        <div class="field">
+                            <label for="hstatus">Show</label>
+                            <select id="hstatus" name="hstatus">
+                                <option value="">All hospitals</option>
+                                <?php foreach (Hospital::ADMIN_FILTERS as $value => $label): ?>
+                                    <option value="<?php echo $value; ?>"<?php echo $hospitalFilters['hstatus'] === $value ? ' selected' : ''; ?>><?php echo $label; ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-red">Search</button>
+                        <a href="<?php echo $actionUrl; ?>hospitals" class="btn btn-white">Clear</a>
+                    </form>
                     <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Hospital</th>
-                                    <th>Contact</th>
-                                    <th>Location</th>
-                                    <th>Status</th>
-                                    <th>Registered</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
+                        <table class="data-table table-stack">
+                            <thead><tr><th>Hospital</th><th>Contact</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
                             <tbody>
-                                <?php if (!empty($hospitals)): ?>
-                                    <?php foreach ($hospitals as $hospital): ?>
-                                        <tr>
-                                            <td>
-                                                <strong><?php echo BaseController::e($hospital['hospital_name']); ?></strong><br>
-                                                <small style="color:#64748b;"><?php echo BaseController::e($hospital['address']); ?></small>
-                                            </td>
-                                            <td>
-                                                <?php echo BaseController::e($hospital['email']); ?><br>
-                                                <small style="color:#64748b;"><?php echo BaseController::e($hospital['phone']); ?></small>
-                                            </td>
-                                            <td><?php echo BaseController::e($hospital['city']); ?>, <?php echo BaseController::e($hospital['state']); ?></td>
-                                            <td><?php echo BaseController::e($hospital['verification_status']); ?></td>
-                                            <td><?php echo BaseController::e(date('d M Y', strtotime($hospital['created_at']))); ?></td>
-                                            <td>
-                                                <form method="POST" action="index.php?page=admin&amp;section=hospitals" class="act-row">
-                                                    <?php echo BaseController::csrfField(); ?>
-                                                    <input type="hidden" name="action" value="set_hospital_status">
-                                                    <input type="hidden" name="hospital_id" value="<?php echo (int)$hospital['id']; ?>">
-                                                    <?php if ($hospital['verification_status'] !== 'Verified'): ?>
-                                                        <button type="submit" name="verification_status" value="Verified" class="mini-btn">Verify</button>
-                                                    <?php else: ?>
-                                                        <button type="submit" name="verification_status" value="Pending" class="mini-btn">Revoke</button>
-                                                    <?php endif; ?>
-                                                    <?php if ($hospital['verification_status'] !== 'Rejected'): ?>
-                                                        <button type="submit" name="verification_status" value="Rejected" class="mini-btn mini-del">Reject</button>
-                                                    <?php endif; ?>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
+                                <?php foreach ($hospitals as $row): ?>
+                                    <?php
+                                    $name = $row['hospital_name'];
+                                    // [action, new value, label, button class, question]
+                                    $buttons = [
+                                        $row['is_verified']
+                                            ? ['set_hospital_verified', '0', 'Remove verified', 'btn-white', "Remove the Verified badge of {$name}? It can still log in."]
+                                            : ['set_hospital_verified', '1', 'Mark verified', 'btn-green', "Have you checked that {$name} is a real hospital and that its details are correct?"],
+                                        $row['is_blocked']
+                                            ? ['set_hospital_blocked', '0', 'Unblock', 'btn-white', "Unblock {$name}? It can log in and is listed again."]
+                                            : ['set_hospital_blocked', '1', 'Block', 'btn-danger', "Block {$name}? It is logged out, cannot log in, and its listing and requests are hidden."],
+                                    ];
+                                    ?>
                                     <tr>
-                                        <td colspan="6" style="text-align:center;color:#64748b;padding:20px;">No hospital registrations yet.</td>
+                                        <td data-label="Hospital"><span><strong><?php echo BaseController::e($name); ?></strong><br><small><?php echo BaseController::e($row['address'] . ', ' . $row['city'] . ', ' . $row['state']); ?></small></span></td>
+                                        <td data-label="Contact"><span><a class="text-link" href="tel:<?php echo BaseController::e($row['phone']); ?>"><?php echo BaseController::e($row['phone']); ?></a><br><small><?php echo BaseController::e($row['email']); ?></small></span></td>
+                                        <td data-label="Status"><span class="badge-row"><?php echo $row['is_blocked'] ? Ui::badge('Blocked', 'red', 'ban') : ''; ?><?php echo Ui::hospitalBadge($row['is_verified']); ?></span></td>
+                                        <td data-label="Registered"><span><?php echo Ui::date($row['created_at']); ?></span></td>
+                                        <td data-label="Actions">
+                                            <div class="btn-row">
+                                                <?php foreach ($buttons as [$formAction, $value, $label, $class, $question]): ?>
+                                                    <form method="POST" action="<?php echo $actionUrl; ?>hospitals" data-confirm="<?php echo BaseController::e($question); ?>">
+                                                        <?php echo BaseController::csrfField(); ?>
+                                                        <input type="hidden" name="action" value="<?php echo $formAction; ?>">
+                                                        <input type="hidden" name="hospital_id" value="<?php echo $row['id']; ?>">
+                                                        <input type="hidden" name="value" value="<?php echo $value; ?>">
+                                                        <button type="submit" class="btn <?php echo $class; ?> btn-sm"><?php echo $label; ?></button>
+                                                    </form>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </td>
                                     </tr>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
+                                <?php if (!$hospitals): ?><tr><td colspan="5" class="muted">No hospitals found.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
@@ -508,50 +329,30 @@ $fulfilledPct = 100 - $openPct;
             <?php endif; ?>
 
             <?php if ($activeSection === 'pin-requests'): ?>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>PIN Approvals</h2>
-                        <span style="font-size:12.5px;color:#64748b;"><?php echo count($pinRequests); ?> waiting</span>
-                    </div>
-                    <p style="font-size:13px;color:#526075;margin-bottom:16px;">
-                        These donors have no PIN and no saved email. <strong>Call the registered mobile number shown here and confirm the donor made this request before approving.</strong>
-                        Approving saves the email on the donor's record and sends a one-time code to it.
-                    </p>
+                <section class="card">
+                    <h2>PIN approvals (<?php echo count($pinRequests); ?>)</h2>
+                    <p class="card-sub">These donors have no PIN and no saved email. <strong>Call the registered mobile number shown here and confirm that the donor made this request before you approve it.</strong> Approving saves the email on the donor's account and sends a one-time code to it.</p>
                     <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Donor</th>
-                                    <th>Registered Mobile</th>
-                                    <th>Email Given</th>
-                                    <th>Requested</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
+                        <table class="data-table table-stack">
+                            <thead><tr><th>Donor</th><th>Registered mobile</th><th>Email given</th><th>Requested</th><th>Actions</th></tr></thead>
                             <tbody>
-                                <?php foreach ($pinRequests as $pinRequest): ?>
+                                <?php foreach ($pinRequests as $row): ?>
                                     <tr>
-                                        <td>
-                                            <strong>#<?php echo (int)$pinRequest['donor_id']; ?> <?php echo BaseController::e($pinRequest['name']); ?></strong>
-                                            <span class="group-tag"><?php echo BaseController::e($pinRequest['blood_group']); ?></span><br>
-                                            <small style="color:#64748b;"><?php echo BaseController::e($pinRequest['city']); ?>, <?php echo BaseController::e($pinRequest['state']); ?></small>
-                                        </td>
-                                        <td><a href="tel:<?php echo BaseController::e($pinRequest['phone']); ?>"><?php echo BaseController::e($pinRequest['phone']); ?></a></td>
-                                        <td><?php echo BaseController::e($pinRequest['contact_email']); ?></td>
-                                        <td><?php echo BaseController::e(date('d M Y, h:i A', strtotime($pinRequest['created_at']))); ?></td>
-                                        <td>
-                                            <form method="POST" action="index.php?page=admin&amp;section=pin-requests" class="act-row">
+                                        <td data-label="Donor"><span><strong><?php echo BaseController::e($row['name']); ?></strong> <span class="group-tag"><?php echo BaseController::e($row['blood_group']); ?></span><br><small>#<?php echo (int)$row['donor_id']; ?>, <?php echo BaseController::e($row['city'] . ', ' . $row['state']); ?></small></span></td>
+                                        <td data-label="Mobile"><a class="text-link" href="tel:<?php echo BaseController::e($row['phone']); ?>"><?php echo BaseController::e($row['phone']); ?></a></td>
+                                        <td data-label="Email"><span><?php echo BaseController::e($row['contact_email']); ?></span></td>
+                                        <td data-label="Requested"><span><?php echo BaseController::e(date('d M Y, h:i A', strtotime($row['created_at']))); ?></span></td>
+                                        <td data-label="Actions">
+                                            <form method="POST" action="<?php echo $actionUrl; ?>pin-requests" class="btn-row">
                                                 <?php echo BaseController::csrfField(); ?>
-                                                <input type="hidden" name="pin_request_id" value="<?php echo (int)$pinRequest['id']; ?>">
-                                                <button type="submit" name="action" value="approve_pin" class="mini-btn" onclick="return confirm('Have you confirmed this request by calling the registered number?');">Approve &amp; Send Code</button>
-                                                <button type="submit" name="action" value="reject_pin" class="mini-btn mini-del">Reject</button>
+                                                <input type="hidden" name="pin_request_id" value="<?php echo (int)$row['id']; ?>">
+                                                <button type="submit" name="action" value="approve_pin" class="btn btn-green btn-sm" data-confirm="Did you call the registered number and confirm this request?">Approve and send code</button>
+                                                <button type="submit" name="action" value="reject_pin" class="btn btn-danger btn-sm" data-confirm="Reject this PIN request?">Reject</button>
                                             </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
-                                <?php if (!$pinRequests): ?>
-                                    <tr><td colspan="5" style="text-align:center;color:#64748b;padding:20px;">No PIN requests are waiting.</td></tr>
-                                <?php endif; ?>
+                                <?php if (!$pinRequests): ?><tr><td colspan="5" class="muted">No PIN requests are waiting.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
@@ -559,168 +360,84 @@ $fulfilledPct = 100 - $openPct;
             <?php endif; ?>
 
             <?php if ($activeSection === 'payments'): ?>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Contributions</h2>
-                        <form method="GET" action="index.php" class="filter-bar">
-                            <input type="hidden" name="page" value="admin">
-                            <input type="hidden" name="section" value="payments">
-                            <select name="pay_status" aria-label="Payment status">
-                                <option value="">All Status</option>
-                                <?php foreach (Payment::STATUSES as $status): ?>
-                                    <option value="<?php echo BaseController::e($status); ?>" <?php echo $payStatus === $status ? 'selected' : ''; ?>><?php echo BaseController::e($status); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button type="submit" class="mini-btn" style="padding:8px 14px;">Filter</button>
-                        </form>
-                    </div>
-                    <p style="font-size:13px;color:#526075;margin-bottom:16px;">
-                        Confirmed: <strong><?php echo BaseController::e(Payment::formatAmount($paidTotals['live'])); ?></strong> live,
-                        <strong><?php echo BaseController::e(Payment::formatAmount($paidTotals['test'])); ?></strong> in test mode (not real money).
-                        Shows the latest 500 entries. Refunds are made and tracked in the Razorpay Dashboard.
-                    </p>
+                <section class="card">
+                    <h2>Contributions</h2>
+                    <p class="card-sub">Confirmed: <strong><?php echo BaseController::e(Payment::formatAmount($paidTotals['live'])); ?></strong> live and <strong><?php echo BaseController::e(Payment::formatAmount($paidTotals['test'])); ?></strong> in test mode (not real money). Shows the latest 500 entries. Refunds are made in the Razorpay Dashboard.</p>
+                    <form method="GET" action="index.php" class="admin-filter">
+                        <input type="hidden" name="page" value="admin">
+                        <input type="hidden" name="section" value="payments">
+                        <div class="field" style="max-width:260px;">
+                            <label for="pay_status">Status</label>
+                            <select id="pay_status" name="pay_status"><?php echo Ui::options(Payment::STATUSES, $payStatus, 'All statuses'); ?></select>
+                        </div>
+                        <button type="submit" class="btn btn-red">Filter</button>
+                    </form>
                     <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Receipt</th>
-                                    <th>From</th>
-                                    <th>Amount</th>
-                                    <th>Status</th>
-                                    <th>Razorpay IDs</th>
-                                    <th>Started</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
+                        <table class="data-table table-stack">
+                            <thead><tr><th>Receipt</th><th>From</th><th>Amount</th><th>Status</th><th>Razorpay IDs</th><th>Action</th></tr></thead>
                             <tbody>
-                                <?php foreach ($payments as $payment): ?>
+                                <?php foreach ($payments as $row): ?>
                                     <tr>
-                                        <td><?php echo BaseController::e(Payment::receiptNumber($payment)); ?></td>
-                                        <td>
-                                            <strong><?php echo BaseController::e($payment['payer_name']); ?></strong><br>
-                                            <small style="color:#64748b;"><?php echo BaseController::e($payment['payer_email']); ?></small>
-                                        </td>
-                                        <td>
-                                            <strong><?php echo BaseController::e(Payment::formatAmount((int)$payment['amount_paise'])); ?></strong>
-                                            <?php if ($payment['mode'] === 'test'): ?><br><small style="color:#b45309;">Test</small><?php endif; ?>
-                                        </td>
-                                        <td style="white-space:normal;min-width:170px;">
-                                            <strong><?php echo BaseController::e($payment['status']); ?></strong>
-                                            <?php if (!empty($payment['failure_reason'])): ?>
-                                                <br><small style="color:#64748b;"><?php echo BaseController::e($payment['failure_reason']); ?></small>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <small><?php echo BaseController::e($payment['razorpay_order_id'] ?? 'No order'); ?></small><br>
-                                            <small style="color:#64748b;"><?php echo BaseController::e($payment['razorpay_payment_id'] ?? ''); ?></small>
-                                        </td>
-                                        <td><?php echo BaseController::e(date('d M Y, h:i A', strtotime($payment['created_at']))); ?></td>
-                                        <td>
-                                            <?php if ($payment['status'] === 'Paid'): ?>
-                                                <a class="mini-btn" href="index.php?page=payment-receipt&amp;ref=<?php echo BaseController::e($payment['public_token']); ?>">Receipt</a>
-                                            <?php elseif (!empty($payment['razorpay_order_id'])): ?>
-                                                <form method="POST" action="index.php?page=admin&amp;section=payments">
+                                        <td data-label="Receipt"><span><?php echo BaseController::e(Payment::receiptNumber($row)); ?><br><small><?php echo BaseController::e(date('d M Y, h:i A', strtotime($row['created_at']))); ?></small></span></td>
+                                        <td data-label="From"><span><strong><?php echo BaseController::e($row['payer_name']); ?></strong><br><small><?php echo BaseController::e($row['payer_email']); ?></small></span></td>
+                                        <td data-label="Amount"><span><strong><?php echo BaseController::e(Payment::formatAmount((int)$row['amount_paise'])); ?></strong><?php echo $row['mode'] === 'test' ? ' ' . Ui::badge('Test', 'amber') : ''; ?></span></td>
+                                        <td data-label="Status"><span><?php echo Ui::badge($row['status'], ['Paid' => 'green', 'Failed' => 'red', 'Created' => 'grey'][$row['status']]); ?><?php echo $row['failure_reason'] ? '<br><small>' . BaseController::e($row['failure_reason']) . '</small>' : ''; ?></span></td>
+                                        <td data-label="Razorpay"><span><small><?php echo BaseController::e($row['razorpay_order_id'] ?? 'No order'); ?><br><?php echo BaseController::e($row['razorpay_payment_id'] ?? ''); ?></small></span></td>
+                                        <td data-label="Action">
+                                            <?php if ($row['status'] === 'Paid'): ?>
+                                                <span><a class="btn btn-white btn-sm" href="<?php echo Ui::url(['page' => 'payment-receipt', 'ref' => $row['public_token']]); ?>">Receipt</a></span>
+                                            <?php elseif (!empty($row['razorpay_order_id'])): ?>
+                                                <form method="POST" action="<?php echo $actionUrl; ?>payments">
                                                     <?php echo BaseController::csrfField(); ?>
                                                     <input type="hidden" name="action" value="check_payment">
-                                                    <input type="hidden" name="payment_id" value="<?php echo (int)$payment['id']; ?>">
-                                                    <button type="submit" class="mini-btn">Check Status</button>
+                                                    <input type="hidden" name="payment_id" value="<?php echo (int)$row['id']; ?>">
+                                                    <button type="submit" class="btn btn-white btn-sm">Check status</button>
                                                 </form>
+                                            <?php else: ?>
+                                                <span class="muted">None</span>
                                             <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
-                                <?php if (!$payments): ?>
-                                    <tr><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">No contributions found.</td></tr>
-                                <?php endif; ?>
+                                <?php if (!$payments): ?><tr><td colspan="6" class="muted">No contributions found.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
                 </section>
             <?php endif; ?>
 
-            <?php if ($activeSection === 'activity' || $activeSection === 'overview'): ?>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Recent Website Activity &amp; Contact Inquiries</h2>
+            <?php if ($isOverview || $activeSection === 'activity'): ?>
+                <section class="card">
+                    <div class="card-head">
+                        <h2>Messages from the Contact page<?php echo $newInquiries ? ' ' . Ui::badge($newInquiries . ' new', 'red') : ''; ?></h2>
+                        <?php if ($isOverview): ?><a class="btn btn-white btn-sm" href="<?php echo $actionUrl; ?>activity">See all</a><?php endif; ?>
                     </div>
-
-                    <div class="charts-grid" style="margin-bottom:0;">
-                        <div>
-                            <h3 style="font-size:15px;color:#142335;margin-bottom:10px;">Latest Registered Donors</h3>
-                            <div class="table-wrap">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Name</th>
-                                            <th>Group</th>
-                                            <th>City, State</th>
-                                            <th>Joined</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php if (!empty($recentDonors)): ?>
-                                            <?php foreach ($recentDonors as $rd): ?>
-                                                <tr>
-                                                    <td><strong><?php echo BaseController::e($rd['name']); ?></strong></td>
-                                                    <td><span class="group-tag"><?php echo BaseController::e($rd['blood_group']); ?></span></td>
-                                                    <td><?php echo BaseController::e($rd['city']); ?>, <?php echo BaseController::e($rd['state']); ?></td>
-                                                    <td><?php echo BaseController::e(date('d M Y', strtotime($rd['created_at']))); ?></td>
-                                                </tr>
-                                            <?php endforeach; ?>
-                                        <?php else: ?>
-                                            <tr><td colspan="4" style="color:#64748b;">No recent donor registrations.</td></tr>
-                                        <?php endif; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 style="font-size:15px;color:#142335;margin-bottom:10px;">Contact Inquiries (<?php echo count($contactMessages); ?>)</h3>
-                            <div class="table-wrap">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>From</th>
-                                            <th>Subject</th>
-                                            <th>Status</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php if (!empty($contactMessages)): ?>
-                                            <?php foreach ($contactMessages as $cm): ?>
-                                                <tr>
-                                                    <td>
-                                                        <strong><?php echo BaseController::e($cm['name']); ?></strong><br>
-                                                        <small style="color:#64748b;"><?php echo BaseController::e($cm['email']); ?></small>
-                                                    </td>
-                                                    <td style="white-space:normal;min-width:160px;">
-                                                        <strong><?php echo BaseController::e($cm['subject']); ?></strong><br>
-                                                        <small style="color:#526075;"><?php echo BaseController::e($cm['message']); ?></small>
-                                                    </td>
-                                                    <td><?php echo BaseController::e($cm['status']); ?></td>
-                                                    <td>
-                                                        <?php if ($cm['status'] === 'New'): ?>
-                                                            <form method="POST" action="index.php?page=admin&amp;section=activity">
-                                                                <?php echo BaseController::csrfField(); ?>
-                                                                <input type="hidden" name="action" value="mark_contact_reviewed">
-                                                                <input type="hidden" name="contact_id" value="<?php echo (int)$cm['id']; ?>">
-                                                                <button type="submit" class="mini-btn">Mark Reviewed</button>
-                                                            </form>
-                                                        <?php else: ?>
-                                                            <span style="font-size:12px;color:#059669;font-weight:700;">Reviewed</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                </tr>
-                                            <?php endforeach; ?>
-                                        <?php else: ?>
-                                            <tr><td colspan="4" style="color:#64748b;">No contact messages submitted yet.</td></tr>
-                                        <?php endif; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                    <div class="table-wrap">
+                        <table class="data-table table-stack">
+                            <thead><tr><th>From</th><th>Message</th><th>Received</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($contactMessages as $row): ?>
+                                    <tr>
+                                        <td data-label="From"><span><strong><?php echo BaseController::e($row['name']); ?></strong><br><small><a class="text-link" href="mailto:<?php echo BaseController::e($row['email']); ?>"><?php echo BaseController::e($row['email']); ?></a><?php echo $row['phone'] ? '<br>' . BaseController::e($row['phone']) : ''; ?></small></span></td>
+                                        <td data-label="Message" style="max-width:480px;overflow-wrap:anywhere;"><span><strong><?php echo BaseController::e($row['subject']); ?></strong><br><?php echo nl2br(BaseController::e($row['message'])); ?></span></td>
+                                        <td data-label="Received"><span><?php echo Ui::date($row['created_at']); ?></span></td>
+                                        <td data-label="Status">
+                                            <?php if ($row['status'] === 'New'): ?>
+                                                <form method="POST" action="<?php echo $actionUrl; ?>activity">
+                                                    <?php echo BaseController::csrfField(); ?>
+                                                    <input type="hidden" name="action" value="mark_contact_reviewed">
+                                                    <input type="hidden" name="contact_id" value="<?php echo (int)$row['id']; ?>">
+                                                    <button type="submit" class="btn btn-white btn-sm">Mark reviewed</button>
+                                                </form>
+                                            <?php else: ?>
+                                                <span><?php echo Ui::badge('Reviewed', 'green'); ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (!$contactMessages): ?><tr><td colspan="4" class="muted">No messages yet.</td></tr><?php endif; ?>
+                            </tbody>
+                        </table>
                     </div>
                 </section>
             <?php endif; ?>

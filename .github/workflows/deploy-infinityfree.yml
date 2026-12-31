@@ -133,6 +133,7 @@ jobs:
             README.md
             Dockerfile
             *.sql
+            **/*.sql
             *.zip
             **/*.zip
             .env
@@ -141,6 +142,7 @@ jobs:
             **/.env.*
             database.php
             config/database.php
+            config/database.local.php
             config/brevo.php
             config/razorpay.php
             config/app.php

@@ -1,6 +1,6 @@
 <?php
 /**
- * HomeController: handles the homepage, About BloodLine, and Contact Us pages.
+ * HomeController: the homepage and the information pages (About, Contact, Privacy, Compatibility).
  */
 class HomeController extends BaseController
 {
@@ -24,7 +24,8 @@ class HomeController extends BaseController
             'activePage'       => 'home',
             'donorCount'       => $stats['total_donors'],
             'cityCount'        => $stats['total_cities'],
-            'openRequestCount' => $this->requestModel->getOpenCount(),
+            'openRequestCount' => $this->requestModel->getActiveCount(),
+            'latestRequests'   => $this->requestModel->getActive([], 1, 3)['rows'],
         ]);
     }
 
@@ -37,14 +38,41 @@ class HomeController extends BaseController
             'activePage'       => 'about',
             'donorCount'       => $stats['total_donors'],
             'cityCount'        => $stats['total_cities'],
-            'openRequestCount' => $this->requestModel->getOpenCount(),
+            'openRequestCount' => $this->requestModel->getActiveCount(),
         ]);
+    }
+
+    public function privacy(): void
+    {
+        $this->render('pages/privacy', ['pageTitle' => 'Privacy | BloodLine', 'activePage' => 'privacy']);
+    }
+
+    /** Blood group compatibility help. Works for guests too, because the answer may be urgent. */
+    public function compatibility(): void
+    {
+        $group = (string)($_GET['group'] ?? '');
+        if (!in_array($group, Donor::ALLOWED_GROUPS, true)) {
+            $group = '';
+        }
+        if ($group === '' && self::isDonorLoggedIn()) {
+            $group = (string)($this->donorModel->findById((int)$_SESSION['donor_id'])['blood_group'] ?? '');
+        }
+        $this->render('pages/compatibility', [
+            'pageTitle'  => 'Blood Group Compatibility | BloodLine',
+            'activePage' => 'compatibility',
+            'group'      => $group,
+        ]);
+    }
+
+    public function notFound(): void
+    {
+        http_response_code(404);
+        $this->render('pages/not_found', ['pageTitle' => 'Page Not Found | BloodLine', 'activePage' => '']);
     }
 
     public function contact(): void
     {
-        $message = '';
-        $messageType = '';
+        ['message' => $message, 'type' => $messageType] = self::takeFlash();
         $form = [
             'name'    => '',
             'email'   => '',
@@ -60,17 +88,18 @@ class HomeController extends BaseController
             $form['phone'] = preg_replace('/\D+/', '', $form['phone']);
 
             if (!self::verifyCsrf()) {
-                $message = 'Security token expired. Please refresh the page and try again.';
-                $messageType = 'error';
+                $message = 'This page has expired. Your text is still here: please submit it again.';
+            } elseif (($wait = (new RateLimiter($this->conn))->hit('contact', self::clientIp(), 10, 3600)) !== null) {
+                $message = RateLimiter::waitMessage($wait);
             } else {
-                $contactModel = new ContactMessage($this->conn);
-                $res = $contactModel->create($_POST);
-                $message = $res['message'];
-                $messageType = $res['ok'] ? 'success' : 'error';
+                $res = (new ContactMessage($this->conn))->create($_POST);
                 if ($res['ok']) {
-                    $form = array_map(static fn() => '', $form);
+                    self::flash('success', $res['message']);
+                    self::redirect('index.php?page=contact');
                 }
+                $message = $res['message'];
             }
+            $messageType = 'error';
         }
 
         $this->render('pages/contact', [

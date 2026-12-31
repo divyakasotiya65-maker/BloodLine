@@ -1,49 +1,64 @@
 <?php
-$extraCss = <<<'CSS'
-.hospital-wrap { max-width: 1120px; margin: 30px auto 60px; padding: 0 16px; }
-.hospital-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-.hospital-card { background: #fff; border: 1px solid #e2e8f0; border-top: 3px solid #c8102e; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(20,35,53,.04); }
-.hospital-card h2 { color: #142335; font-size: 18px; margin-bottom: 10px; }
-.hospital-card p { color: #526075; font-size: 13.5px; line-height: 1.6; margin-bottom: 5px; }
-.hospital-empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 32px 20px; text-align: center; color: #526075; }
-CSS;
 require __DIR__ . '/../layouts/header.php';
+$isGuest = BaseController::currentRole() === 'guest';
+echo Ui::banner(
+    'Hospital directory',
+    'Registered Hospitals',
+    'Hospitals that created an account on BloodLine. Only those marked "Verified by admin" had their details checked by an administrator.',
+    'page-requests.jpg',
+    $isGuest ? '<a class="btn btn-red" href="index.php?page=hospital-register">Register a Hospital</a>' : ''
+);
+$isFiltered = implode('', $filters) !== '';
 ?>
 
-<section class="portal-banner">
-    <div class="container portal-banner-grid">
-        <div>
-            <span class="portal-banner-eyebrow">Hospital Directory</span>
-            <h1>Verified Hospitals</h1>
-            <p>Find hospitals approved by BloodLine to coordinate urgent blood requests. New hospital registrations appear here after administrator verification.</p>
-            <?php if (BaseController::currentRole() === 'guest'): ?>
-                <a class="btn btn-red" style="margin-top:16px;" href="index.php?page=hospital-register">Register a Hospital</a>
-            <?php endif; ?>
-        </div>
-        <div class="portal-banner-photo">
-            <img src="images/page-requests.jpg" alt="Doctor and nurse reviewing blood request paperwork at a hospital desk">
-        </div>
-    </div>
-</section>
+<main class="page" id="main">
+    <section class="card filter-card">
+        <form method="GET" action="index.php">
+            <input type="hidden" name="page" value="hospitals">
+            <div class="filter-grid cols-3">
+                <div class="field">
+                    <label for="q">Hospital name or city</label>
+                    <input id="q" name="q" type="search" maxlength="150" value="<?php echo BaseController::e($filters['q']); ?>">
+                </div>
+                <div class="field">
+                    <label for="state">State</label>
+                    <select id="state" name="state"><?php echo Ui::options($states, $filters['state'], 'All states'); ?></select>
+                </div>
+                <label class="check"><input type="checkbox" name="verified" value="1"<?php echo $filters['verified'] !== '' ? ' checked' : ''; ?>> Verified by admin only</label>
+            </div>
+            <div class="filter-foot">
+                <span class="muted"><?php echo $total, $total === 1 ? ' hospital' : ' hospitals'; ?></span>
+                <div class="btn-row">
+                    <?php if ($isFiltered): ?><a class="btn btn-white" href="index.php?page=hospitals">Clear</a><?php endif; ?>
+                    <button class="btn btn-red" type="submit"><?php echo Ui::icon('search', 17); ?> Search</button>
+                </div>
+            </div>
+        </form>
+    </section>
 
-<main class="hospital-wrap">
-    <?php if (!empty($hospitals)): ?>
-        <div class="hospital-grid">
+    <div style="height:20px;"></div>
+    <?php if ($hospitals): ?>
+        <div class="grid-3">
             <?php foreach ($hospitals as $hospital): ?>
-                <article class="hospital-card">
-                    <h2><?php echo BaseController::e($hospital['hospital_name']); ?></h2>
-                    <p><?php echo BaseController::e($hospital['address']); ?></p>
-                    <p><strong><?php echo BaseController::e($hospital['city']); ?>, <?php echo BaseController::e($hospital['state']); ?></strong></p>
-                    <p><a href="tel:<?php echo BaseController::e($hospital['phone']); ?>"><?php echo BaseController::e($hospital['phone']); ?></a></p>
+                <article class="card">
+                    <div style="margin-bottom:8px;"><?php echo Ui::hospitalBadge($hospital['is_verified']); ?></div>
+                    <h2 style="font-size:17.5px;overflow-wrap:anywhere;"><?php echo BaseController::e($hospital['hospital_name']); ?></h2>
+                    <div class="item-meta">
+                        <div><?php echo Ui::icon('pin', 15); ?><span><?php echo BaseController::e($hospital['address'] . ', ' . $hospital['city'] . ', ' . $hospital['state']); ?></span></div>
+                    </div>
+                    <div class="item-actions">
+                        <a class="btn btn-white btn-sm" href="tel:<?php echo BaseController::e($hospital['phone']); ?>"><?php echo Ui::icon('phone', 15); ?> <?php echo BaseController::e($hospital['phone']); ?></a>
+                    </div>
                 </article>
             <?php endforeach; ?>
         </div>
+        <?php echo Ui::pagination($page, $total, $perPage, ['page' => 'hospitals'] + $filters); ?>
     <?php else: ?>
-        <div class="hospital-empty">
-            <h2 style="color:#142335;margin-bottom:6px;">No verified hospitals listed yet</h2>
-            <p>Hospitals can register independently. A listing will appear after admin verification.</p>
-            <?php if (BaseController::currentRole() === 'guest'): ?>
-                <a class="btn btn-red" style="margin-top:16px;" href="index.php?page=hospital-register">Register Hospital</a>
+        <div class="empty-state">
+            <h2><?php echo $isFiltered ? 'No hospitals match' : 'No hospitals yet'; ?></h2>
+            <p><?php echo $isFiltered ? 'Try another name, city, or state.' : 'A hospital appears here as soon as it registers.'; ?></p>
+            <?php if ($isGuest): ?>
+                <div class="btn-row"><a class="btn btn-red" href="index.php?page=hospital-register">Register a Hospital</a></div>
             <?php endif; ?>
         </div>
     <?php endif; ?>

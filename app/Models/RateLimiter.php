@@ -1,6 +1,6 @@
 <?php
 /**
- * RateLimiter Model: limits repeated attempts for logins, verification codes, and payment orders.
+ * RateLimiter Model: limits repeated logins, sign-ups, messages, verification codes, and payment orders.
  *
  * Subjects (mobile numbers, emails, IP addresses) are stored only as SHA-256 hashes.
  */
@@ -10,7 +10,14 @@ class RateLimiter
     private const LOGIN_MAX_PER_ACCOUNT = 5;
     private const LOGIN_MAX_PER_IP = 50;
 
+    // New donor and hospital accounts together, per internet connection. Families, colleges, and
+    // mobile networks share a connection, so the limits leave room for several real people.
+    private const SIGNUPS_PER_HOUR = 5;
+    private const SIGNUPS_PER_DAY = 15;
+    private const SIGNUP_TRIES_PER_HOUR = 40;
+
     private mysqli $conn;
+    private int $lastAttemptId = 0;
 
     public function __construct(mysqli $conn)
     {
@@ -35,6 +42,7 @@ class RateLimiter
         $stmt->bind_param('s', $bucket);
         $stmt->execute();
         $attemptId = (int)$stmt->insert_id;
+        $this->lastAttemptId = $attemptId;
         $stmt->close();
 
         if (random_int(1, 100) === 1) {
@@ -66,10 +74,47 @@ class RateLimiter
         $this->clear('login-' . $role, self::normalize($identifier));
     }
 
+    /**
+     * Reserve one new account for this connection. Returns an error message when no more are allowed.
+     * Call signupFailed() when no account was created, so that typing mistakes do not use up the limit.
+     */
+    public function guardSignup(string $ip): ?string
+    {
+        $wait = $this->hit('signup-try', $ip, self::SIGNUP_TRIES_PER_HOUR, 3600);
+        if ($wait !== null) {
+            return self::waitMessage($wait);
+        }
+        $wait = $this->hit('signup', $ip, self::SIGNUPS_PER_HOUR, 3600);
+        if ($wait === null) {
+            $wait = $this->secondsUntilAllowed(self::bucket('signup', $ip), self::SIGNUPS_PER_DAY, 86400, $this->lastAttemptId);
+            if ($wait !== null) {
+                $this->signupFailed();
+            }
+        }
+        return $wait === null
+            ? null
+            : 'Too many new accounts were created from this internet connection. Please try again in ' . self::duration($wait) . '.';
+    }
+
+    /** Give back the account reserved by the last guardSignup() call. */
+    public function signupFailed(): void
+    {
+        $stmt = $this->conn->prepare('DELETE FROM rate_limits WHERE id = ?');
+        $stmt->bind_param('i', $this->lastAttemptId);
+        $stmt->execute();
+        $stmt->close();
+    }
+
     public static function waitMessage(int $seconds): string
     {
+        return 'Too many attempts. Please try again in ' . self::duration($seconds) . '.';
+    }
+
+    private static function duration(int $seconds): string
+    {
         $minutes = max(1, (int)ceil($seconds / 60));
-        return "Too many attempts. Please try again in {$minutes} minute" . ($minutes === 1 ? '' : 's') . '.';
+        [$count, $unit] = $minutes < 90 ? [$minutes, 'minute'] : [(int)ceil($minutes / 60), 'hour'];
+        return "{$count} {$unit}" . ($count === 1 ? '' : 's');
     }
 
     /** Make "98765 43210" and "9876543210" count as the same account. */

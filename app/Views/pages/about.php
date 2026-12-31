@@ -1,133 +1,49 @@
 <?php
-$extraCss = <<<'CSS'
-.wrap { max-width: 1140px; margin: 34px auto 60px; padding: 0 16px; }
-.about-layout {
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 28px;
-    align-items: start;
-    margin-bottom: 32px;
-}
-.card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 26px;
-    box-shadow: 0 4px 14px rgba(20, 35, 53, 0.04);
-}
-.card h2 { font-size: 22px; color: #142335; margin-bottom: 10px; }
-.card p { font-size: 14.5px; color: #475569; line-height: 1.7; margin-bottom: 14px; }
-.photo-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 6px 18px rgba(20, 35, 53, 0.06);
-}
-.photo-card img { width: 100%; height: 290px; object-fit: cover; }
-.photo-card-cap { padding: 14px 18px; font-size: 13px; color: #475569; border-top: 1px solid #e2e8f0; }
-.pillars {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin-bottom: 28px;
-}
-.pillar {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-top: 3px solid #c8102e;
-    border-radius: 10px;
-    padding: 20px;
-}
-.pillar h3 { font-size: 16px; color: #142335; margin-bottom: 6px; }
-.pillar p { font-size: 13.5px; color: #526075; }
-.stats-bar {
-    background: #142335;
-    color: #ffffff;
-    border-radius: 12px;
-    padding: 22px 24px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-}
-.stats-bar strong { display: block; font-size: 24px; color: #ffffff; }
-.stats-bar span { font-size: 13px; color: #cbd5e1; }
-@media (max-width: 860px) { .about-layout, .pillars, .stats-bar { grid-template-columns: 1fr; } }
-CSS;
-
 require __DIR__ . '/../layouts/header.php';
+echo Ui::banner('About us', 'About BloodLine', 'A free directory of voluntary blood donors and a board for urgent blood requests across India.');
 ?>
 
-<section class="portal-banner">
-    <div class="container portal-banner-grid">
-        <div>
-            <span class="portal-banner-eyebrow">About The Portal</span>
-            <h1>About BloodLine</h1>
-            <p>A public-interest voluntary blood donor directory and emergency hospital coordination platform connecting patients and blood donors across India.</p>
-        </div>
-        <div class="portal-banner-photo">
-            <img src="images/page-about.jpg" alt="BloodLine clinical team inside a modern blood center">
-        </div>
-    </div>
-</section>
-
-<main class="wrap">
-    <div class="about-layout">
+<main class="page" id="main">
+    <div class="split">
         <section class="card">
-            <h2>Our Mission &amp; Vision</h2>
-            <p>
-                <strong>BloodLine</strong> was built to reduce the critical time lost when patients or hospital attendants search for compatible blood during medical emergencies, surgeries, and trauma care.
-            </p>
-            <p>
-                Inspired by blood transfusion networks such as e-RaktKosh, BloodLine maintains a transparent, direct connection between voluntary blood donors and families in urgent need without middlemen or fees.
-            </p>
-            <p style="margin-bottom:20px;">
-                Registered donors can maintain their own city, contact information, and last donation date through a secure personal dashboard that tracks the 90-day safe recovery interval.
-            </p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <a href="index.php?page=search" class="btn btn-red">Search Blood Donors</a>
-                <?php if (BaseController::currentRole() === 'guest'): ?>
-                    <a href="index.php?page=register" class="btn btn-white">Register as Donor</a>
+            <h2 style="margin-bottom:10px;">Why BloodLine exists</h2>
+            <p style="margin-bottom:12px;">When a patient needs blood, families lose time calling one person after another. <strong>BloodLine</strong> shortens that search: donors register once, and patients' families and hospitals can find them by blood group and city.</p>
+            <p style="margin-bottom:12px;">Inspired by services such as e-RaktKosh, it connects donors and patients directly, without middlemen or fees.</p>
+            <p>Donors keep their own details up to date and can see when they may donate again.</p>
+            <div class="form-actions">
+                <?php if ($currentRole === 'guest'): ?>
+                    <a href="index.php?page=register" class="btn btn-red">Register as Donor</a>
+                    <a href="index.php" class="btn btn-white">Log In</a>
+                <?php else: ?>
+                    <a href="index.php?page=search" class="btn btn-red">Find Blood Donors</a>
                 <?php endif; ?>
             </div>
         </section>
-
-        <div class="photo-card">
-            <img src="images/page-about.jpg" alt="Doctors and nurses standing inside a blood bank">
-            <div class="photo-card-cap">
-                <strong>Voluntary Donation Only:</strong> BloodLine promotes strictly voluntary, unpaid blood donation. Medical screening is always done by the hospital or blood bank.
-            </div>
+        <div class="card" style="overflow:hidden;padding:0;">
+            <img src="images/page-about.jpg" alt="Doctors and nurses in a blood bank" width="1100" height="619" loading="lazy" style="width:100%;height:240px;object-fit:cover;">
+            <p style="padding:16px 20px;" class="small"><strong>Voluntary donation only.</strong> The hospital or blood bank always does the medical checks.</p>
         </div>
     </div>
 
-    <div class="pillars">
-        <article class="pillar">
-            <h3>Voluntary Donor Registry</h3>
-            <p>Donors register themselves with blood group, state, city, age, and last donation date. BloodLine does not check their medical details.</p>
+    <div class="grid-3" style="margin-top:22px;">
+        <article class="card">
+            <h3 style="margin-bottom:6px;">Voluntary donors</h3>
+            <p class="muted">Donors enter their own blood group, city, age, and last donation. BloodLine does not check medical details.</p>
         </article>
-        <article class="pillar">
-            <h3>Privacy &amp; Data Protection</h3>
-            <p>Passwords and PINs are cryptographically hashed (`password_hash`), and public request boards mask patient surnames for privacy.</p>
+        <article class="card">
+            <h3 style="margin-bottom:6px;">Registered hospitals</h3>
+            <p class="muted">Any hospital can register. Only those an administrator has checked are marked "Verified by admin".</p>
         </article>
-        <article class="pillar">
-            <h3>24&times;7 Emergency Coordination</h3>
-            <p>Hospitals and attendants can publish active blood requests with urgency level and required date for immediate donor outreach.</p>
+        <article class="card">
+            <h3 style="margin-bottom:6px;">Privacy</h3>
+            <p class="muted">Passwords are stored in a scrambled form, donor numbers are shown only after login, and patient names are partly hidden. <a class="text-link" href="index.php?page=privacy">Read more</a></p>
         </article>
     </div>
 
-    <section class="stats-bar" aria-label="Live Portal Overview">
-        <div>
-            <strong><?php echo (int)$donorCount; ?></strong>
-            <span>Registered Voluntary Donors</span>
-        </div>
-        <div>
-            <strong><?php echo (int)$cityCount; ?></strong>
-            <span><?php echo $cityCount === 1 ? 'City' : 'Cities'; ?> Connected</span>
-        </div>
-        <div>
-            <strong><?php echo (int)$openRequestCount; ?></strong>
-            <span>Open Hospital Requests</span>
-        </div>
+    <section class="grid-3" style="margin-top:22px;" aria-label="BloodLine in numbers">
+        <div class="stat"><strong><?php echo $donorCount; ?></strong><span>Registered donors</span></div>
+        <div class="stat"><strong><?php echo $cityCount; ?></strong><span><?php echo $cityCount === 1 ? 'City' : 'Cities'; ?></span></div>
+        <div class="stat"><strong><?php echo $openRequestCount; ?></strong><span>Active blood requests</span></div>
     </section>
 </main>
 

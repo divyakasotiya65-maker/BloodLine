@@ -1,50 +1,58 @@
-<?php if (!empty($minimalAuthHeader)): ?>
-    <div class="copyright" style="padding:18px 12px;color:#94a3b8;font-size:11px;text-align:center;">
-        BloodLine &middot; Every Drop Connects a Life
-    </div>
+<?php if ($isPlainLayout): ?>
+<footer class="plain-footer">
+    <nav aria-label="Public pages">
+        <a href="index.php?page=hospitals">Registered Hospitals</a>
+        <a href="index.php?page=compatibility">Blood Compatibility</a>
+        <a href="index.php?page=about">About</a>
+        <a href="index.php?page=contact">Contact</a>
+        <a href="index.php?page=support">Support BloodLine</a>
+        <a href="index.php?page=privacy">Privacy</a>
+    </nav>
+    Blood helpline: 104 / 1910
+</footer>
 <?php else: ?>
-<footer class="site-footer" id="contact">
+<footer class="site-footer">
     <div class="container footer-grid">
         <div>
             <div class="footer-brand">
-                <div class="logo-drop" style="width:36px;height:42px;" aria-hidden="true">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                    </svg>
-                </div>
-                <div class="brand-name">Blood<span style="color:#fda4af;">Line</span></div>
+                <span class="logo-drop is-small" aria-hidden="true"><?php echo Ui::icon('plus', 15); ?></span>
+                <span class="brand-name">Blood<span>Line</span></span>
             </div>
-            <p>Every Drop Connects a Life. A voluntary blood donor registry and hospital blood request portal.</p>
+            <p>Every Drop Connects a Life. A free directory of voluntary blood donors and a board for urgent blood requests.</p>
         </div>
         <div>
-            <h3>Portal Services</h3>
+            <h2>Services</h2>
             <a href="index.php">Home</a>
-            <?php if (BaseController::currentRole() === 'guest'): ?>
-                <a href="index.php?page=register">Register Donor</a>
+            <?php if ($currentRole === 'guest'): ?>
+                <a href="index.php?page=register">Register as Donor</a>
             <?php endif; ?>
-            <a href="index.php?page=search">Search Blood Donors</a>
+            <a href="index.php?page=search">Find Blood Donors</a>
             <a href="index.php?page=requests">Urgent Blood Requests</a>
-            <a href="index.php?page=hospitals">Verified Hospitals</a>
+            <a href="index.php?page=compatibility">Blood Compatibility</a>
+            <a href="index.php?page=hospitals">Registered Hospitals</a>
         </div>
         <div>
-            <h3>Information &amp; Account</h3>
-            <a href="index.php?page=portal">Donor Login &amp; Updates</a>
+            <h2>Information &amp; Account</h2>
+            <a href="<?php echo $currentRole === 'guest' ? 'index.php' : $dashboardUrl; ?>"><?php echo $currentRole === 'guest' ? 'Login' : 'My Dashboard'; ?></a>
             <a href="index.php?page=about">About BloodLine</a>
-            <a href="index.php?page=contact">Contact &amp; Helpline</a>
+            <a href="index.php?page=privacy">Privacy</a>
             <a href="index.php?page=support">Support BloodLine</a>
-            <a href="index.php?page=admin">Admin Portal</a>
+            <?php if (in_array($currentRole, ['guest', 'admin'], true)): ?>
+                <a href="index.php?page=admin">Admin Portal</a>
+            <?php endif; ?>
         </div>
         <div>
-            <h3>Helpline &amp; Support</h3>
-            <p>Email: divyakasotiya65@gmail.com</p>
-            <p>Blood Helpline: 104 / 1910</p>
-            <p>Service Region: India</p>
+            <h2>Help</h2>
+            <a href="index.php?page=contact">Contact form</a>
+            <a href="mailto:<?php echo Ui::SUPPORT_EMAIL; ?>"><?php echo Ui::SUPPORT_EMAIL; ?></a>
+            <a href="tel:104">Blood helpline: 104 / 1910</a>
         </div>
     </div>
-    <div class="container copyright">&copy; <?php echo date('Y'); ?> BloodLine. Voluntary Blood Donor &amp; Emergency Support Portal.</div>
+    <div class="container copyright">&copy; <?php echo date('Y'); ?> BloodLine</div>
 </footer>
 <?php endif; ?>
-<?php if (!empty($extraScripts)): echo $extraScripts; endif; ?>
-<script src="assets/js/password-toggle.js?v=<?php echo !empty($passwordToggleVersion) ? BaseController::e($passwordToggleVersion) : '1'; ?>"></script>
+<script src="assets/js/app.js?v=<?php echo $assetVersion('js/app.js'); ?>"></script>
+<script src="assets/js/password-toggle.js?v=<?php echo $assetVersion('js/password-toggle.js'); ?>"></script>
+<?php echo $extraScripts ?? ''; ?>
 </body>
 </html>

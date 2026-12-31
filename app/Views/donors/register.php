@@ -1,144 +1,71 @@
 <?php
-$extraCss = <<<'CSS'
-.wrap { max-width: 960px; margin: 32px auto 58px; padding: 0 16px; }
-.card {
-    background: #ffffff;
-    border-radius: 12px;
-    padding: 28px;
-    box-shadow: 0 4px 16px rgba(20, 35, 53, 0.05);
-    border: 1px solid #e2e8f0;
-}
-.card-head {
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #e2e8f0;
-}
-.card-head h2 { font-size: 20px; color: #142335; margin-bottom: 4px; }
-.card-head p { font-size: 13.5px; color: #526075; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.field { display: flex; flex-direction: column; gap: 6px; }
-.full { grid-column: 1 / -1; }
-label { font-weight: 600; font-size: 13.5px; color: #2b3a4f; }
-input, select, textarea {
-    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 7px;
-    font: inherit; font-size: 14.5px; background: #ffffff; color: #142335;
-}
-input:focus, select:focus, textarea:focus { outline: none; border-color: #c8102e; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.1); }
-.actions { margin-top: 22px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-.small { font-size: 12.5px; color: #64748b; }
-.portal-hint { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 13.5px; color: #475569; }
-.portal-hint a { color: #c8102e; font-weight: 700; text-decoration: underline; }
-@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .full { grid-column: auto; } .card { padding: 20px; } }
-CSS;
-
 require __DIR__ . '/../layouts/header.php';
+echo Ui::banner('Donor sign up', 'Become a Blood Donor', 'It takes about a minute. You are logged in as soon as you finish.', 'page-register.jpg');
 ?>
 
-<section class="portal-banner">
-    <div class="container portal-banner-grid">
-        <div>
-            <span class="portal-banner-eyebrow">Voluntary Donor Enrollment</span>
-            <h1>Become a Blood Donor</h1>
-            <p>Register as a voluntary donor on BloodLine so hospitals and patients in your state and city can reach you during urgent blood needs.</p>
-        </div>
-        <div class="portal-banner-photo">
-            <img src="images/page-register.jpg" alt="Healthcare coordinator assisting a blood donor with registration">
-        </div>
-    </div>
-</section>
+<main class="page page-form" id="main">
+    <?php echo Ui::alert('error', $message, $alreadyExistsPhone ? '<a href="index.php">Log in</a> or <a href="index.php?page=forgot-password">reset your PIN</a>.' : ''); ?>
 
-<main class="wrap">
     <section class="card">
-        <div class="card-head">
-            <h2>Donor Registration Form</h2>
-            <p>All fields marked with * are mandatory. Your contact details are protected and used strictly for blood donation coordination.</p>
-        </div>
-
-        <?php if ($message !== ''): ?>
-            <div class="note <?php echo $messageType === 'success' ? 'note-success' : 'note-error'; ?>">
-                <?php echo BaseController::e($message); ?>
-                <?php if ($messageType === 'success'): ?>
-                    <a href="index.php?page=search" style="color:#065f46;text-decoration:underline;margin-left:6px;font-weight:700;">View Donor Directory &rarr;</a>
-                <?php elseif ($alreadyExistsPhone): ?>
-                    <a href="index.php?page=portal" style="color:#991b1b;text-decoration:underline;margin-left:6px;font-weight:700;">Login &amp; Update Your Details &rarr;</a>
-                <?php endif; ?>
-            </div>
-        <?php endif; ?>
+        <h2>Your details</h2>
+        <p class="card-sub">Fields marked * are required.</p>
 
         <form method="POST" action="index.php?page=register">
             <?php echo BaseController::csrfField(); ?>
-            <div class="grid">
+            <div class="form-grid">
                 <div class="field">
-                    <label for="name">Full Name *</label>
-                    <input id="name" name="name" value="<?php echo BaseController::e($form['name']); ?>" placeholder="Enter your full name" required>
+                    <label for="name">Full name *</label>
+                    <input id="name" name="name" minlength="2" maxlength="100" value="<?php echo BaseController::e($form['name']); ?>" autocomplete="name" required>
                 </div>
-
                 <div class="field">
-                    <label for="phone">Mobile Number *</label>
-                    <input id="phone" name="phone" type="tel" value="<?php echo BaseController::e($form['phone']); ?>" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required>
+                    <label for="phone">Mobile number *</label>
+                    <input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" title="10 digits, starting with 6, 7, 8, or 9" value="<?php echo BaseController::e($form['phone']); ?>" placeholder="10-digit mobile number" autocomplete="tel-national" required>
                 </div>
-
                 <div class="field">
-                    <label for="email">Email Address (recommended for password recovery)</label>
-                    <input id="email" name="email" type="email" value="<?php echo BaseController::e($form['email']); ?>" placeholder="name@example.com">
+                    <label for="blood">Blood group *</label>
+                    <select id="blood" name="blood_group" required><?php echo Ui::options($allowedGroups, $form['blood_group'], 'Select blood group'); ?></select>
                 </div>
-
-                <div class="field">
-                    <label for="blood">Blood Group *</label>
-                    <select id="blood" name="blood_group" required>
-                        <option value="">Select blood group</option>
-                        <?php foreach ($allowedGroups as $bg): ?>
-                            <option value="<?php echo BaseController::e($bg); ?>" <?php echo $form['blood_group'] === $bg ? 'selected' : ''; ?>>
-                                <?php echo BaseController::e($bg); ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="city">City *</label>
-                    <input id="city" name="city" value="<?php echo BaseController::e($form['city']); ?>" placeholder="e.g. Bhavnagar" required>
-                </div>
-
-                <div class="field">
-                    <label for="state">State *</label>
-                    <input id="state" name="state" list="state-list" value="<?php echo BaseController::e($form['state']); ?>" placeholder="e.g. Gujarat" required>
-                    <datalist id="state-list">
-                        <?php foreach ($states as $st): ?>
-                            <option value="<?php echo BaseController::e($st); ?>"></option>
-                        <?php endforeach; ?>
-                    </datalist>
-                </div>
-
                 <div class="field">
                     <label for="age">Age (18&ndash;65) *</label>
-                    <input id="age" name="age" type="number" min="18" max="65" value="<?php echo BaseController::e($form['age']); ?>" placeholder="18 to 65 years" required>
+                    <input id="age" name="age" type="number" inputmode="numeric" min="18" max="65" value="<?php echo BaseController::e($form['age']); ?>" required>
                 </div>
-
                 <div class="field">
-                    <label for="last">Last Blood Donation Date (optional)</label>
+                    <label for="city">City *</label>
+                    <input id="city" name="city" maxlength="80" value="<?php echo BaseController::e($form['city']); ?>" placeholder="e.g. Bhavnagar" autocomplete="address-level2" required>
+                </div>
+                <div class="field">
+                    <label for="state">State *</label>
+                    <select id="state" name="state" required><?php echo Ui::options($states, $form['state'], 'Select state'); ?></select>
+                </div>
+                <div class="field">
+                    <label for="email">Email <span class="optional">(recommended)</span></label>
+                    <input id="email" name="email" type="email" maxlength="120" value="<?php echo BaseController::e($form['email']); ?>" placeholder="name@example.com" autocomplete="email" aria-describedby="email-hint">
+                    <span class="hint" id="email-hint">Needed to get back in if you forget your PIN.</span>
+                </div>
+                <div class="field">
+                    <label for="last">Last blood donation <span class="optional">(optional)</span></label>
                     <input id="last" name="last_donation" type="date" max="<?php echo date('Y-m-d'); ?>" value="<?php echo BaseController::e($form['last_donation']); ?>">
                 </div>
-
                 <div class="field full">
-                    <label for="password">Donor PIN / Password * (min 4 characters)</label>
-                    <input id="password" name="password" type="password" minlength="4" placeholder="Create a PIN or password to sign in and update your profile later" required>
+                    <label for="address">Area / Address <span class="optional">(optional)</span></label>
+                    <textarea id="address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?php echo BaseController::e($form['address']); ?></textarea>
                 </div>
-
                 <div class="field full">
-                    <label for="address">Area / Address (optional)</label>
-                    <textarea id="address" name="address" rows="3" placeholder="Enter locality or area"><?php echo BaseController::e($form['address']); ?></textarea>
+                    <label for="password">Create a PIN / Password *</label>
+                    <input id="password" name="password" type="password" minlength="4" maxlength="72" autocomplete="new-password" aria-describedby="pin-hint" required>
+                    <span class="hint" id="pin-hint">At least 4 characters. A longer one is safer.</span>
                 </div>
             </div>
 
-            <div class="actions">
-                <button class="btn btn-red" type="submit" style="padding:11px 22px;">Submit Registration</button>
-                <span class="small">Minimum 90-day recovery interval recommended between donations.</span>
+            <div class="form-actions">
+                <button class="btn btn-red" type="submit">Create Donor Account</button>
             </div>
+            <p class="hint" style="margin-top:14px;">Logged-in donors, hospitals, and administrators can see your name, mobile number, blood group, age, city, and when you can next donate. Only administrators can also see your email and address. <a class="text-link" href="index.php?page=privacy">Read about privacy</a>.</p>
         </form>
 
-        <div class="portal-hint">
-            Already registered on BloodLine? <a href="index.php?page=portal">Sign in to your Donor Dashboard &rarr;</a>
+        <div class="card-foot">
+            <span>Already registered? <a class="text-link" href="index.php">Log in</a></span>
+            <span>Hospital? <a class="text-link" href="index.php?page=hospital-register">Register a hospital</a></span>
         </div>
     </section>
 </main>

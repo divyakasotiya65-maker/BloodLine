@@ -4,6 +4,8 @@
  */
 class HospitalController extends BaseController
 {
+    private const HOSPITALS_PER_PAGE = 18;
+
     private Hospital $hospitalModel;
     private BloodRequest $requestModel;
     private RateLimiter $limiter;
@@ -15,21 +17,32 @@ class HospitalController extends BaseController
         $this->limiter = new RateLimiter($conn);
     }
 
+    /** The public list of registered hospitals. Blocked hospitals never appear. */
     public function directory(): void
     {
+        $filters = [
+            'q' => trim($_GET['q'] ?? ''),
+            'state' => trim($_GET['state'] ?? ''),
+            'verified' => ($_GET['verified'] ?? '') === '1' ? '1' : '',
+        ];
+        $page = self::pageNumber();
+        $result = $this->hospitalModel->getDirectory($filters, $page, self::HOSPITALS_PER_PAGE);
         $this->render('hospitals/index', [
-            'pageTitle' => 'Verified Hospitals | BloodLine',
+            'pageTitle' => 'Registered Hospitals | BloodLine',
             'activePage' => 'hospitals',
-            'hospitals' => $this->hospitalModel->getVerified(),
+            'states' => Donor::STATES,
+            'filters' => $filters,
+            'hospitals' => $result['rows'],
+            'total' => $result['total'],
+            'page' => $page,
+            'perPage' => self::HOSPITALS_PER_PAGE,
         ]);
     }
 
+    /** A new hospital is logged in at once. It stays without the Verified badge until an administrator checks it. */
     public function register(): void
     {
-        self::ensureSession();
-        $flash = self::takeFlash();
-        $message = $flash['message'];
-        $messageType = $flash['type'];
+        $message = '';
         $old = [
             'hospital_name' => '',
             'email' => '',
@@ -45,19 +58,20 @@ class HospitalController extends BaseController
             }
 
             if (!self::verifyCsrf()) {
-                $message = 'Security verification failed. Please reload and try again.';
-                $messageType = 'error';
-            } elseif (($_POST['action'] ?? '') !== 'hospital_register') {
-                $message = 'Invalid registration request.';
-                $messageType = 'error';
+                $message = 'This page has expired. Please enter your password again and submit the form.';
             } else {
-                $result = $this->hospitalModel->register($_POST);
-                if ($result['ok']) {
-                    self::flash('success', $result['message']);
-                    self::redirect('index.php?page=hospital-register');
+                $message = (string)$this->limiter->guardSignup(self::clientIp());
+                if ($message === '') {
+                    $result = $this->hospitalModel->register($_POST);
+                    if ($result['ok']) {
+                        // signIn() also replaces the session ID.
+                        self::signIn('hospital', $result['hospital_id'], $result['hospital_name']);
+                        self::flash('success', "Welcome to BloodLine! {$result['hospital_name']} is registered and you are logged in. You can post blood requests now.");
+                        self::redirect('index.php?page=hospital-dashboard');
+                    }
+                    $this->limiter->signupFailed();
+                    $message = $result['message'];
                 }
-                $message = $result['message'];
-                $messageType = 'error';
             }
         }
 
@@ -66,7 +80,6 @@ class HospitalController extends BaseController
             'activePage' => 'hospital-register',
             'states' => Donor::STATES,
             'message' => $message,
-            'messageType' => $messageType,
             'old' => $old,
         ]);
     }
@@ -80,7 +93,7 @@ class HospitalController extends BaseController
         $email = '';
 
         if (!self::verifyCsrf()) {
-            $message = 'Security verification failed. Please reload and try again.';
+            $message = 'This page has expired. Please try again.';
         } elseif ($action === 'hospital_logout') {
             self::signOut();
             self::redirect('index.php');
@@ -113,25 +126,15 @@ class HospitalController extends BaseController
         ]);
     }
 
+    /** index.php lets only signed-in hospitals that are not blocked reach this page. */
     public function dashboard(): void
     {
-        self::ensureSession();
-        if (!self::isHospitalLoggedIn()) {
-            self::redirect('index.php?page=hospital-login');
-        }
-
-        // Checked on every visit, so revoking a hospital ends its access immediately.
         $hospitalId = (int)$_SESSION['hospital_id'];
         $hospital = $this->hospitalModel->findById($hospitalId);
-        if (!$hospital || $hospital['verification_status'] !== 'Verified') {
-            self::signOut();
-            self::redirectToLogin('This hospital account is not verified at the moment. Please contact BloodLine support.', 'hospital');
-        }
+        $form = $hospital;
 
-        $flash = self::takeFlash();
-        $message = $flash['message'];
-        $messageType = $flash['type'];
-        $activeSection = trim((string)($_GET['section'] ?? 'requests'));
+        ['message' => $message, 'type' => $messageType] = self::takeFlash();
+        $activeSection = $_GET['section'] ?? 'requests';
         if (!in_array($activeSection, ['requests', 'profile'], true)) {
             $activeSection = 'requests';
         }
@@ -147,41 +150,32 @@ class HospitalController extends BaseController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $action = $_POST['action'] ?? '';
-            $result = ['ok' => false, 'message' => 'Invalid dashboard request.'];
+            $result = ['ok' => false, 'message' => 'That action is not available.'];
 
             if (!self::verifyCsrf()) {
-                $result['message'] = 'Security verification failed. Please reload and try again.';
+                $result['message'] = 'This page has expired. Please submit the form again.';
             } elseif ($action === 'hospital_update_profile') {
-                $activeSection = 'profile';
-                $result = $this->hospitalModel->updateProfile($hospitalId, $_POST);
-                if ($result['ok']) {
-                    $_SESSION['hospital_name'] = trim((string)$_POST['hospital_name']);
-                } else {
-                    // Keep what was typed so it can be corrected.
-                    foreach (['hospital_name', 'email', 'phone', 'address', 'city', 'state'] as $key) {
-                        $hospital[$key] = trim((string)($_POST[$key] ?? ''));
-                    }
-                }
-            } elseif ($action === 'hospital_close_request') {
-                $activeSection = 'requests';
+                $result = $this->saveProfile($hospital);
+            } elseif ($action === 'hospital_set_status') {
                 $requestId = (int)($_POST['request_id'] ?? 0);
-                $result = $this->requestModel->closeForHospital($requestId, $hospitalId)
-                    ? ['ok' => true, 'message' => "Request #{$requestId} closed as fulfilled."]
+                $status = (string)($_POST['new_status'] ?? '');
+                $result = $this->requestModel->updateStatusForHospital($requestId, $hospitalId, $status)
+                    ? ['ok' => true, 'message' => "Request #{$requestId} is now marked \"{$status}\"."]
                     : ['ok' => false, 'message' => 'That request is already closed or does not belong to your hospital.'];
             } elseif ($action === 'hospital_create_request') {
-                $activeSection = 'requests';
-                foreach ($oldRequest as $key => $unused) {
-                    $oldRequest[$key] = trim((string)($_POST[$key] ?? $oldRequest[$key]));
-                }
-                // Identity and location always come from the verified profile, not from the form.
-                $requestData = $_POST;
-                $requestData['hospital_name'] = $hospital['hospital_name'];
-                $requestData['city'] = $hospital['city'];
-                $requestData['state'] = $hospital['state'];
-                $requestData['contact_phone'] = $hospital['phone'];
-                $result = $this->requestModel->create($requestData, $hospitalId);
+                $wait = $this->limiter->hit('blood-request', 'hospital:' . $hospitalId, 40, 3600);
+                // Identity and location always come from the saved profile, not from the form.
+                $result = $wait !== null
+                    ? ['ok' => false, 'message' => RateLimiter::waitMessage($wait)]
+                    : $this->requestModel->create([
+                        'hospital_name' => $hospital['hospital_name'],
+                        'city' => $hospital['city'],
+                        'state' => $hospital['state'],
+                        'contact_phone' => $hospital['phone'],
+                    ] + $_POST, $hospitalId);
             }
 
+            $activeSection = $action === 'hospital_update_profile' ? 'profile' : 'requests';
             if ($result['ok']) {
                 // Redirect so refreshing the page does not repeat the action.
                 self::flash('success', $result['message']);
@@ -189,8 +183,17 @@ class HospitalController extends BaseController
             }
             $message = $result['message'];
             $messageType = 'error';
+            // Keep what was typed so it can be corrected.
+            $typed = array_map('trim', $_POST);
+            if ($action === 'hospital_update_profile') {
+                $form = array_merge($form, array_intersect_key($typed, $form));
+            } elseif ($action === 'hospital_create_request') {
+                $oldRequest = array_merge($oldRequest, array_intersect_key($typed, $oldRequest));
+            }
         }
 
+        $allRequests = $this->requestModel->getForHospital($hospitalId);
+        $statusFilter = isset(BloodRequest::STATUSES[$_GET['status'] ?? '']) ? $_GET['status'] : '';
         $this->render('hospitals/dashboard', [
             'pageTitle' => 'Hospital Dashboard | BloodLine',
             'activePage' => 'hospital-dashboard',
@@ -198,10 +201,32 @@ class HospitalController extends BaseController
             'message' => $message,
             'messageType' => $messageType,
             'hospital' => $hospital,
+            'form' => $form,
             'oldRequest' => $oldRequest,
-            'requests' => $this->requestModel->getForHospital($hospitalId),
+            'statusCounts' => array_count_values(array_column($allRequests, 'status')),
+            'statusFilter' => $statusFilter,
+            'requests' => $statusFilter === ''
+                ? $allRequests
+                : array_filter($allRequests, static fn(array $request): bool => $request['status'] === $statusFilter),
             'allowedGroups' => Donor::ALLOWED_GROUPS,
             'states' => Donor::STATES,
         ]);
+    }
+
+    private function saveProfile(array $hospital): array
+    {
+        $subject = 'hospital:' . $hospital['id'];
+        if (Hospital::needsCurrentPassword($hospital, $_POST)) {
+            $wait = $this->limiter->hit('pin-check', $subject, 5, 900);
+            if ($wait !== null) {
+                return ['ok' => false, 'message' => RateLimiter::waitMessage($wait)];
+            }
+        }
+        $result = $this->hospitalModel->updateProfile($hospital['id'], $_POST);
+        if ($result['ok']) {
+            $this->limiter->clear('pin-check', $subject);
+            $_SESSION['hospital_name'] = trim((string)$_POST['hospital_name']);
+        }
+        return $result;
     }
 }
